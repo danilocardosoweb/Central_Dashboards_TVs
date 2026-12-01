@@ -112,7 +112,7 @@ Logs em `logs/`; publicação agregada em `dados/publicado.json`. Nenhuma chave 
 
 ### Limites
 
-- OEE não é calculado sem ciclos ideais e tempo programado por máquina. Metas não são inventadas.
+- OEE usa o calendário e as refeições confirmados; fica pendente quando faltam padrões ou há dados inconsistentes. Consulte `../README.md` para cobertura e método. Metas não são inventadas.
 - Cadastro ativo não indica máquina rodando agora: a base é de apontamentos, não telemetria.
 - `public.apontamentos` está sem RLS. A revisão das permissões da origem deve ser coordenada para preservar o funcionamento do sistema existente. Nenhuma política foi modificada automaticamente.
 - Compilação, testes e navegador não substituem validação física e execução prolongada na TV. O ZIP V69 foi preparado; instalação no aparelho ainda pendente.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {applyPriorities} from '../lib/priorities.mjs';
+import {isAutomaticallyFulfilled,applyPriorities} from '../lib/priorities.mjs';
 import {defaults,validateSettings} from '../lib/control.mjs';
 const candidates=[{id:'a',due:'2026-12-10'},{id:'b',due:'2026-12-02'},{id:'c',due:null}];
 const model={backlog:{candidates,next:[],toProduce:3}};
@@ -26,4 +26,15 @@ test('atendido fica fora da TV nos dois modos, mesmo com saldo; restaurar volta 
   assert.ok(applyPriorities(hidden,{...settings,priorityDone:[]}).backlog.next.some(o=>o.id==='a'));
  }
  assert.throws(()=>validateSettings({...defaults(),priorityDone:['a','a']}),/atendidos/);
+});
+
+test('quantidade igual ou superior atende automaticamente, sem aceitar parcial, estimativa ou unidade desconhecida',()=>{
+ const order={id:'exact',unit:'PC',ordered:100,reported:100,reportedPartial:false,reportedEstimated:false,due:'2026-12-03'};
+ assert.ok(isAutomaticallyFulfilled(order));assert.ok(isAutomaticallyFulfilled({...order,reported:101}));
+ for(const extra of [{reported:99},{ordered:0},{reportedPartial:true},{reportedEstimated:true},{unit:'N/I'},{reported:null}])assert.equal(isAutomaticallyFulfilled({...order,...extra}),false);
+ for(const priorityMode of ['manual','auto']){
+  const m={backlog:{candidates:[order,{...order,id:'pending',reported:50}],next:[]}};
+  const result=applyPriorities(m,{priorityMode,priorityOrder:['exact','pending']});
+  assert.deepEqual(result.backlog.next.map(o=>o.id),['pending']);assert.equal(result.backlog.candidates[0].autoFulfilled,true);
+ }
 });

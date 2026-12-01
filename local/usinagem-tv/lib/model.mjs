@@ -1,3 +1,4 @@
+import {oeePeriods} from './oee.mjs';
 // All dates are business calendar dates in São Paulo, independent of the PC timezone.
 export const ZONE = 'America/Sao_Paulo';
 export const clean = value => String(value ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200d\ufeff]/g, '').replace(/\s+/g, ' ').trim();
@@ -143,15 +144,15 @@ export function shiftOf(value) {
   const date=new Date(value);if(!Number.isFinite(+date))return {id:null,day:null};
   const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:ZONE,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date).map(x=>[x.type,x.value]));
   const minute=Number(p.hour)*60+Number(p.minute),day=dayKey(date);
-  if(minute>=390&&minute<970)return {id:'TB',day};
-  if(minute>=970)return {id:'TC',day};
+  if(minute>=390&&minute<971)return {id:'TB',day};
+  if(minute>=971)return {id:'TC',day};
   if(minute<=80)return {id:'TC',day:addDays(day,-1)};
   return {id:null,day};
 }
 function shiftComparison(rows,stops,pallets,now) {
   const end=shiftOf(now).day,from=addDays(end,-7);
   const scope=rows.filter(r=>{const s=shiftOf(r.inicio);return s.id&&s.day>=from&&s.day<end;});
-  const shifts=[{id:'TB',name:'Turno B',hours:'06:30–16:10',begin:390,end:970},{id:'TC',name:'Turno C',hours:'16:10–01:20',begin:970,end:1521}].map(s=>{
+  const shifts=[{id:'TB',name:'Turno B',hours:'06:30–16:10',begin:390,end:971},{id:'TC',name:'Turno C',hours:'16:11–01:20',begin:971,end:1521}].map(s=>{
     const selected=scope.filter(r=>shiftOf(r.inicio).id===s.id);
     const ranges=Array.from({length:7},(_,i)=>{const base=midnight(addDays(from,i));return [base+s.begin*60000,base+s.end*60000];});
     const generated=pallets.filter(e=>{const d=shiftOf(e.generatedAt);return d.id===s.id&&d.day>=from&&d.day<end;}).length;
@@ -171,6 +172,11 @@ function shiftComparison(rows,stops,pallets,now) {
       pallets:pallets.filter(e=>e.operator===name&&shiftOf(e.generatedAt).id&&shiftOf(e.generatedAt).day>=from&&shiftOf(e.generatedAt).day<end).length};
   }).sort((a,b)=>(b.measures.PC.productivity??-1)-(a.measures.PC.productivity??-1));
   return {from,to:addDays(end,-1),shifts,operators,leaders:{pieces:leader('quantity','PC'),kg:leader('quantity','KG'),piecesPerHour:leader('productivity','PC'),kgPerHour:leader('productivity','KG')}};
+}
+function periodShifts(selected,now,totals){
+ const groups=[{id:'TB',name:'Turno B'},{id:'TC',name:'Turno C'}];
+ if(selected.some(r=>!shiftOf(r.inicio).id))groups.push({id:null,name:'Fora dos turnos'});
+ return groups.map(group=>{const rows=selected.filter(r=>shiftOf(r.inicio).id===group.id),measures=physicalTotals(rows,now);return {...group,records:rows.length,measures,shares:Object.fromEntries(['PC','KG'].map(u=>{const n=rows.length?measures[u].quantity:0,d=totals[u].quantity;return [u,n!==null&&d>0?n/d*100:null];}))};});
 }
 function summarize(rows, stops, fromDay, toDay, now, quality, pallets) {
   const from=midnight(fromDay), to=Math.min(midnight(toDay),+now);
@@ -201,7 +207,8 @@ function summarize(rows, stops, fromDay, toDay, now, quality, pallets) {
       return {unit:t.unit,good:all.reduce((n,r)=>n+r.good,0),productivity:hours>0?valid.reduce((n,r)=>n+r.good,0)/hours:null};
     }).filter(t=>t.good>0), hours:mapHours(items.filter(r=>r.validInterval),-Infinity,+now)};
   }).sort((a,b)=>b.records-a.records);
-  return { from:fromDay,to:toDay,units:byUnit,measures:physicalTotals(selected,now),pallets:palletCounts(pallets,from,to),records:selected.length,machines,
+  const totals=physicalTotals(selected,now);
+  return { from:fromDay,to:toDay,units:byUnit,measures:totals,shifts:periodShifts(selected,now,totals),pallets:palletCounts(pallets,from,to),records:selected.length,machines,
     productiveHours:mapHours(rows.filter(r=>r.validInterval),from,to),
     stopHours:mapHours(validStops,from,to,true),stopCount:validStops.length,
     reasons:stopGroups(s=>s.motivo_parada||s.tipo_parada||'Motivo não informado'),
@@ -262,6 +269,7 @@ export function buildDashboard(raw, {now=new Date(),quantityMeaning='good',daily
       product:clean(o.produto),tool:productDimensions({produto:o.produto}).tool?.replace(/^([A-Z]+)(\d+)$/,'$1-$2')||'Não informada',
       longLength:productDimensions({produto:o.item_perfil}).lengthMm,finishedLength:productDimensions({produto:o.produto}).lengthMm,
       ordered:numeric(o.qtd_pedido),reported:selected.length?reported:0,reportedPartial:selected.length>0&&(u==='N/I'||measures[u].partial),
+      reportedEstimated:selected.length>0&&u!=='N/I'&&measures[u].estimated>0,
       due:o.dt_fatura,dueSource:'dt_fatura',balance:numeric(o.saldo_a_prod),unit:u};
   });
   const priorities=candidates.filter(o=>/^\d{4}-\d{2}-\d{2}$/.test(o.due||'')).toSorted((a,b)=>a.due.localeCompare(b.due)).slice(0,6);
@@ -271,9 +279,9 @@ export function buildDashboard(raw, {now=new Date(),quantityMeaning='good',daily
     invalidStops:(raw.paradas||[]).filter(r=>!Number.isFinite(Date.parse(r.inicio)) || (r.fim&&!(Date.parse(r.fim)>Date.parse(r.inicio)))).length,
     qualityUnitMismatch,missingKg:rows.filter(r=>r.physical.KG==null).length,missingPieces:rows.filter(r=>r.physical.PC==null).length};
   return {version:2,asOf:now.toISOString(),timezone:ZONE,quantityMeaning,dates,daily,weekly,monthly,yesterday,days,months,shiftComparison:shiftComparison(rows,stops,pallets,now),
-    lastProduction,lastOrderImport,sourceIssues,activeStops,dailyTargets,
+    lastProduction,lastOrderImport,sourceIssues,activeStops,dailyTargets,oee:oeePeriods(rows,stops,quality,raw,now),
     productionSource:'apontamentos · tipo usinagem · sem etapas de embalagem',
     backlog:{total:orders.length,toProduce:openOrders.length,overdue:dueOrders.filter(o=>o.dt_fatura<dates.today).length,units:backlogUnits,
       next:priorities,candidates,priorityMode:'auto'},
-    unavailable:['OEE: faltam ciclos ideais e tempo programado por máquina.','Meta: informar metas diárias por unidade.','Situação da máquina em tempo real: a base contém apontamentos, não telemetria.']};
+    unavailable:['OEE: consulte cobertura dos padrões e consistência dos apontamentos antes de incluir na rotação.','Meta: informar metas diárias por unidade.','Situação da máquina em tempo real: a base contém apontamentos, não telemetria.']};
 }

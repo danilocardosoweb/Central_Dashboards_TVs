@@ -111,7 +111,7 @@ test('mesmo palete em vários apontamentos conta uma vez e rack de entrada não 
 test('turnos seguem Brasília e a madrugada pertence ao Turno C do dia operacional anterior',()=>{
   assert.deepEqual(shiftOf('2026-12-01T03:30:00Z'),{id:'TC',day:'2026-11-30'});
   assert.deepEqual(shiftOf('2026-12-01T09:30:00Z'),{id:'TB',day:'2026-12-01'});
-  assert.equal(shiftOf('2026-12-01T19:10:00Z').id,'TC');assert.equal(shiftOf('2026-12-01T08:00:00Z').id,null);
+  assert.equal(shiftOf('2026-12-01T19:10:59Z').id,'TB');assert.equal(shiftOf('2026-12-01T19:11:00Z').id,'TC');assert.deepEqual(shiftOf('2026-12-02T04:20:59Z'),{id:'TC',day:'2026-12-01'});assert.equal(shiftOf('2026-12-02T04:21:00Z').id,null);assert.equal(shiftOf('2026-12-01T08:00:00Z').id,null);
 });
 test('comparativo usa sete dias operacionais encerrados e identifica a produtividade maior',()=>{
   const r=raw([row({id:'b',operador:'B',inicio:'2026-11-30T10:00:00Z',fim:'2026-11-30T11:00:00Z',quantidade:100}),
@@ -124,4 +124,28 @@ test('prioridades mostram cliente, medidas e quantidade apontada somente para o 
   r.pedidos=[{id:'order-1',pedido_seq:'O1',cliente:'CLIENTE A',produto:'TR0039171430NCNI',item_perfil:'TR0039176590NANV',unidade:'PC',qtd_pedido:500,saldo_a_prod:400,dt_fatura:'2026-12-02'}];
   const p=buildDashboard(r,{now}).backlog.next[0];assert.equal(p.client,'CLIENTE A');assert.equal(p.reported,100);assert.equal(p.ordered,500);
   assert.equal(p.longLength,6590);assert.equal(p.finishedLength,1430);assert.equal(p.tool,'TR-0039');assert.equal(p.dueSource,'dt_fatura');
+});
+
+test('contribuições dos turnos fecham com o total de cada período e mantêm o calendário dos cards',()=>{
+ const source=raw([
+ row({id:'b',inicio:'2026-12-02T10:00Z',fim:'2026-12-02T11:00Z',quantidade:100}),
+ row({id:'c',inicio:'2026-12-02T03:30Z',fim:'2026-12-02T04:00Z',quantidade:50}),
+ row({id:'off',inicio:'2026-12-02T08:00Z',fim:'2026-12-02T08:30Z',quantidade:25}),
+ row({id:'kb',inicio:'2026-12-02T10:00Z',fim:'2026-12-02T11:00Z',unidade:'KG',quantidade:40}),
+ row({id:'kc',inicio:'2026-12-02T20:00Z',fim:'2026-12-02T21:00Z',unidade:'KG',quantidade:60}),
+ row({id:'prevmonth',inicio:'2026-11-30T10:00Z',fim:'2026-11-30T11:00Z',quantidade:300}),
+ row({id:'prevday',inicio:'2026-12-01T20:00Z',fim:'2026-12-01T21:00Z',quantidade:200})]);
+ const d=buildDashboard(source,{now:new Date('2026-12-02T23:00Z')});
+ for(const period of [d.daily,d.weekly,d.monthly])for(const u of ['PC','KG']){
+  assert.equal(period.shifts.reduce((n,s)=>n+(s.measures[u].quantity||0),0),period.measures[u].quantity);
+  assert.ok(Math.abs(period.shifts.reduce((n,s)=>n+(s.shares[u]||0),0)-100)<1e-8);
+ }
+ assert.equal(d.daily.shifts.find(s=>s.id==='TC').measures.PC.quantity,50);
+ assert.equal(d.daily.shifts.find(s=>s.id==='TB').shares.KG,40);
+ assert.equal(d.daily.shifts.find(s=>s.id===null).measures.PC.quantity,25);
+ assert.equal(d.weekly.measures.PC.quantity,675);assert.equal(d.monthly.measures.PC.quantity,375);
+});
+test('contribuição sem peso conhecido ou total zero não inventa percentuais',()=>{
+ const d=buildDashboard(raw([row()]),{now});assert.equal(d.daily.shifts[0].shares.KG,null);assert.equal(d.daily.shifts[1].shares.PC,0);
+ const empty=buildDashboard(raw([]),{now});assert.ok(empty.daily.shifts.every(s=>s.shares.PC===null&&s.shares.KG===null));
 });

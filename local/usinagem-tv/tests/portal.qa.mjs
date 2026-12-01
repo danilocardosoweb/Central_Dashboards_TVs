@@ -42,15 +42,15 @@ try{
   assert.doesNotMatch(await page.locator('#usinagemRoot').innerText(),/Aguardando fonte de dados|Fonte de dados não configurada/);
   const priorityInitial=await fetch(`${tvBase}/api/control`).then(r=>r.json());
   await page.locator('[data-priority-open]').click();
-  const priorityIds=priorityInitial.priorityCandidates.slice(-2).map(o=>o.id);
+  const priorityIds=priorityInitial.priorityCandidates.filter(o=>!o.autoFulfilled).slice(-2).map(o=>o.id);
   assert.equal(priorityIds.length,2);
-  const sample=priorityInitial.priorityCandidates.find(o=>o.client&&o.product);
+  const sample=priorityInitial.priorityCandidates.find(o=>!o.autoFulfilled&&o.client&&o.product);
   await page.locator('[data-priority-client]').selectOption(sample.client);await page.locator('[data-priority-product]').selectOption(sample.product);
   assert.ok(await page.locator('[data-priority-add]').count()>0);
   const matching=priorityInitial.priorityCandidates.filter(o=>o.client===sample.client&&o.product===sample.product).map(o=>o.id);
   const visibleIds=await page.locator('[data-priority-add]').evaluateAll(es=>es.map(e=>e.dataset.priorityAdd));assert.ok(visibleIds.every(id=>matching.includes(id)));
   await page.locator('[data-priority-client]').selectOption('');await page.locator('[data-priority-product]').selectOption('');
-  const doneId=priorityInitial.priorityCandidates[0].id;
+  const doneId=priorityInitial.priorityCandidates.find(o=>!o.autoFulfilled).id;
   await page.locator(`[data-priority-done="${doneId}"]`).click();assert.equal(await page.locator(`[data-priority-add="${doneId}"]`).count(),0);
   await page.locator('[data-priority-apply]').click();await page.getByText('Programação salva.',{exact:false}).waitFor();
   for(let i=0;i<80;i++){const row=await fetch(`${tvBase}/api/control`).then(r=>r.json());if(!row.busy){assert.ok(!row.priorityPublishedIds.includes(doneId));break;}await new Promise(r=>setTimeout(r,250));}

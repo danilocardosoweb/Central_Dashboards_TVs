@@ -52,3 +52,21 @@ Na aba Usinagem, use **Definir prioridades de produção**. Busque por cliente, 
 ### Itens atendidos e filtros
 
 O botão **Gerenciar pedidos e itens atendidos** abre um pop-up com filtros combináveis de cliente, produto e data. **Marcar como atendido** oculta o item da lista de atenção e das prioridades, em modo automático ou manual, mesmo se continuar com saldo na carteira. Use **Salvar e aplicar na TV** para persistir e gerar as novas imagens. A seção **Itens atendidos / sem atenção** permite restaurar. Essa classificação é local e não altera o pedido no banco.
+
+### Contribuição dos turnos e atendimento automático
+
+Os cards diário, semanal e mensal mostram peças/kg e participação de TB e TC no mesmo recorte de calendário do total. TB: 06:30–16:10; TC: 16:11–01:20, com a madrugada vinculada ao dia operacional anterior no comparativo de turnos. Registros fora dessas faixas são mostrados separadamente, sem serem descartados. A atribuição é pelo início do apontamento; não reparte quantidades sem dados de produção por minuto.
+
+Um pedido sai automaticamente das prioridades quando o apontado atinge/supera a quantidade pedida, na mesma unidade e com cobertura completa sem estimativa. A decisão é recalculada em cada atualização, sem alterar o pedido no banco. Dados parciais ou convertidos por peso estimado não dão baixa automática.
+
+OEE configurado conforme calendário confirmado: segunda a sexta; TB 06:30–16:10, pausa 12:30–13:30; TC 16:11–01:20, pausa 20:00–21:00. A tela começa desmarcada para não inserir um indicador pendente na rotação existente.
+
+### OEE e visual claro com profundidade
+
+A tela OEE exibe dia, semana e mês operacionais, disponibilidade, desempenho, qualidade ponderada pelo ciclo e cobertura dos padrões. A madrugada do TC pertence ao dia operacional anterior, inclusive a madrugada de sábado do TC de sexta. O calendário é recortado até a consulta. A contribuição dos turnos nos cards de produção usa o mesmo calendário civil do total e não muda os totais existentes.
+
+OEE inclui máquinas com registros no período, não todas as máquinas cadastradas: cadastros legados podem duplicar equipamentos físicos. Paradas sobrepostas são unidas por máquina e refeições são excluídas. O desempenho usa produtividade padrão em peças/h do item exato na IT ativa, ou cadastro da ferramenta/produto e comprimento acabado compatível, sem escolher entre padrões conflitantes. Corrigir o cadastro recalcula os períodos na próxima atualização (cinco minutos ou botão de atualização). Nenhum tempo de ciclo é inferido de campos com unidade incerta.
+
+Quantidades em kg ou intervalos/sucata inconsistentes deixam o OEE pendente. Qualidade é ponderada pelo tempo ideal de cada produto, preservando a equivalência OEE = tempo ideal de peças boas / tempo planejado. OEE ou desempenho acima de 100% pede revisão; não é limitado artificialmente a 100%. A tabela de sucata posterior é lida separadamente do refugo inicial. Na auditoria desta versão havia refugo nos apontamentos e nenhum registro na tabela `apontamentos_sucata`.
+
+O tema claro mantém a resolução 1920×1080 e usa superfícies brancas, sombras suaves e detalhes em azul/turquesa. Sem bibliotecas de design ou fontes remotas adicionais. Inspiração: [Fluent 2 — elevação](https://fluent2.microsoft.design/elevation). Referência do cálculo: [Vorne — OEE](https://www.oee.com/calculating-oee/).
