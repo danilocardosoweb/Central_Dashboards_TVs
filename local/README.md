@@ -48,3 +48,7 @@ Dados, configurações particulares, logs, backups e dependências não são ver
 ## Prioridades manuais
 
 Na aba Usinagem, use **Definir prioridades de produção**. Busque por cliente, pedido, produto ou ferramenta, clique em **Priorizar** e ordene com as setas. Salve a programação para gerar as imagens com dois pedidos por página. O modo manual mostra somente a seleção; pedidos sem saldo ou encerrados deixam de aparecer. O modo automático restaura os seis primeiros pedidos por data. A escolha fica no serviço local; não altera a carteira no banco.
+
+### Itens atendidos e filtros
+
+O botão **Gerenciar pedidos e itens atendidos** abre um pop-up com filtros combináveis de cliente, produto e data. **Marcar como atendido** oculta o item da lista de atenção e das prioridades, em modo automático ou manual, mesmo se continuar com saldo na carteira. Use **Salvar e aplicar na TV** para persistir e gerar as novas imagens. A seção **Itens atendidos / sem atenção** permite restaurar. Essa classificação é local e não altera o pedido no banco.

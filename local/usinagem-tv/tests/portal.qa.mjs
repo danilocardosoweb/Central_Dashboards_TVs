@@ -41,11 +41,27 @@ try{
   assert.ok(await page.locator('.usi-page').count()>=8);
   assert.doesNotMatch(await page.locator('#usinagemRoot').innerText(),/Aguardando fonte de dados|Fonte de dados não configurada/);
   const priorityInitial=await fetch(`${tvBase}/api/control`).then(r=>r.json());
+  await page.locator('[data-priority-open]').click();
   const priorityIds=priorityInitial.priorityCandidates.slice(-2).map(o=>o.id);
   assert.equal(priorityIds.length,2);
+  const sample=priorityInitial.priorityCandidates.find(o=>o.client&&o.product);
+  await page.locator('[data-priority-client]').selectOption(sample.client);await page.locator('[data-priority-product]').selectOption(sample.product);
+  assert.ok(await page.locator('[data-priority-add]').count()>0);
+  const matching=priorityInitial.priorityCandidates.filter(o=>o.client===sample.client&&o.product===sample.product).map(o=>o.id);
+  const visibleIds=await page.locator('[data-priority-add]').evaluateAll(es=>es.map(e=>e.dataset.priorityAdd));assert.ok(visibleIds.every(id=>matching.includes(id)));
+  await page.locator('[data-priority-client]').selectOption('');await page.locator('[data-priority-product]').selectOption('');
+  const doneId=priorityInitial.priorityCandidates[0].id;
+  await page.locator(`[data-priority-done="${doneId}"]`).click();assert.equal(await page.locator(`[data-priority-add="${doneId}"]`).count(),0);
+  await page.locator('[data-priority-apply]').click();await page.getByText('Programação salva.',{exact:false}).waitFor();
+  for(let i=0;i<80;i++){const row=await fetch(`${tvBase}/api/control`).then(r=>r.json());if(!row.busy){assert.ok(!row.priorityPublishedIds.includes(doneId));break;}await new Promise(r=>setTimeout(r,250));}
+  await page.reload({waitUntil:'domcontentloaded'});await page.evaluate(()=>{openStationSettings();showSettingsSection('usinagem');});await page.locator('[data-priority-open]').click();
+  assert.ok((await fetch(`${tvBase}/api/control`).then(r=>r.json())).settings.priorityDone.includes(doneId));
+  assert.equal(await page.locator(`[data-priority-add="${doneId}"]`).count(),0);
+  await page.locator('[data-priority-done-details] summary').click();await page.locator(`[data-priority-restore="${doneId}"]`).click();
+  assert.equal(await page.locator(`[data-priority-add="${doneId}"]`).count(),1);
   for(const id of priorityIds)await page.locator(`[data-priority-add="${id}"]`).click();
   await page.locator('[data-priority-up="1"]').click();
-  await page.locator('[data-save]').click();await page.getByText('Programação salva.',{exact:false}).waitFor();
+  await page.locator('[data-priority-apply]').click();await page.getByText('Programação salva.',{exact:false}).waitFor();
   let priorityState;
   for(let i=0;i<80;i++){priorityState=await fetch(`${tvBase}/api/control`).then(r=>r.json());if(!priorityState.busy&&priorityState.priorityPublishedMode==='manual')break;await new Promise(r=>setTimeout(r,250));}
   assert.deepEqual(priorityState.priorityPublishedIds,[...priorityIds].reverse());
@@ -53,7 +69,7 @@ try{
   await page.reload({waitUntil:'domcontentloaded'});await page.evaluate(()=>{openStationSettings();showSettingsSection('usinagem');});await page.locator('[data-save]').waitFor();
   assert.equal(await page.locator('[data-priority-mode]').inputValue(),'manual');
   assert.deepEqual((await fetch(`${tvBase}/api/control`).then(r=>r.json())).settings.priorityOrder,[...priorityIds].reverse());
-  await page.locator('[data-priority-mode]').selectOption('auto');await page.locator('[data-save]').click();await page.getByText('Programação salva.',{exact:false}).waitFor();
+  await page.locator('[data-priority-open]').click();await page.locator('[data-priority-mode]').selectOption('auto');await page.locator('[data-priority-apply]').click();await page.getByText('Programação salva.',{exact:false}).waitFor();
   for(let i=0;i<80;i++){priorityState=await fetch(`${tvBase}/api/control`).then(r=>r.json());if(!priorityState.busy&&priorityState.priorityPublishedMode==='auto')break;await new Promise(r=>setTimeout(r,250));}
   assert.equal(priorityState.priorityPublishedMode,'auto');
   await page.reload({waitUntil:'domcontentloaded'});await page.evaluate(()=>{openStationSettings();showSettingsSection('usinagem');});await page.locator('[data-save]').waitFor();

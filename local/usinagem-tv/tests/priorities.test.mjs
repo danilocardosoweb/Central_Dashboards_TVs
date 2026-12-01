@@ -17,3 +17,13 @@ test('programação valida modo, duplicidades e limites das prioridades',()=>{
  assert.deepEqual(validateSettings({...defaults(),priorityMode:'manual',priorityOrder:['a','c']}).priorityOrder,['a','c']);
  for(const invalid of [{priorityMode:'x'},{priorityOrder:['a','a']},{priorityOrder:['']},{priorityOrder:Array.from({length:101},(_,i)=>String(i))}])assert.throws(()=>validateSettings({...defaults(),...invalid}),/prioridades/);
 });
+test('atendido fica fora da TV nos dois modos, mesmo com saldo; restaurar volta a permitir a exibição',()=>{
+ for(const priorityMode of ['manual','auto']){
+  const settings={...defaults(),priorityMode,priorityOrder:['a','b'],priorityDone:['a']};
+  const hidden=applyPriorities(model,settings);
+  assert.deepEqual(hidden.backlog.next.map(o=>o.id),['b']);
+  assert.equal(hidden.backlog.candidates.length,3,'Carteira original deve continuar disponível para restaurar.');
+  assert.ok(applyPriorities(hidden,{...settings,priorityDone:[]}).backlog.next.some(o=>o.id==='a'));
+ }
+ assert.throws(()=>validateSettings({...defaults(),priorityDone:['a','a']}),/atendidos/);
+});
