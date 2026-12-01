@@ -6,7 +6,7 @@ export const TRANSITIONS=['slide-left','slide-right','slide-up','slide-down','fa
 export const screenId=/^(diaria|semanal|mensal|maquinas|turnos|qualidade|paradas|oee|carteira)(?:-\d{1,3})?$/;
 const fail=text=>{throw Object.assign(new Error(text),{status:400});};
 const bounded=(n,min,max,label)=>{if(!Number.isInteger(n)||n<min||n>max)fail(`${label}: use um número inteiro de ${min} a ${max}.`);return n;};
-export function defaults(config={}){return {slideSeconds:config.slideSeconds||25,transitionEffect:'slide-left',transitionDuration:600,durations:{},enabled:{oee:false},includePpr:true,includeAlerts:true,selectedAlertIds:null,pprSeconds:20,pprEnabled:{},pprDurations:{},priorityMode:'auto',priorityOrder:[],priorityDone:[],viewGroups:defaultGroups(),readingMode:'readable'};}
+export function defaults(config={}){return {slideSeconds:config.slideSeconds||25,transitionEffect:'slide-left',transitionDuration:600,durations:{},enabled:{oee:false},includePpr:true,includeAlerts:true,selectedAlertIds:null,pprSeconds:20,pprEnabled:{},pprDurations:{},priorityMode:'auto',prioritySort:'due-order',priorityOrder:[],priorityDone:[],viewGroups:defaultGroups(),readingMode:'readable'};}
 export function validateSettings(input,config={}){
   if(!input||typeof input!=='object'||Array.isArray(input))fail('Configuração inválida.');
   const s={...defaults(config),...input};
@@ -20,8 +20,9 @@ export function validateSettings(input,config={}){
   if(s.selectedAlertIds!==null&&(!Array.isArray(s.selectedAlertIds)||s.selectedAlertIds.length>200||s.selectedAlertIds.some(id=>typeof id!=='string'||id.length>150)))fail('Seleção de avisos inválida.');
   if(!['auto','manual'].includes(s.priorityMode)||!Array.isArray(s.priorityOrder)||s.priorityOrder.length>100||s.priorityOrder.some(id=>typeof id!=='string'||!id.trim()||id.length>300)||new Set(s.priorityOrder).size!==s.priorityOrder.length)fail('Lista de prioridades inválida.');
   if(!Array.isArray(s.priorityDone)||s.priorityDone.length>200||s.priorityDone.some(id=>typeof id!=='string'||!id.trim()||id.length>300)||new Set(s.priorityDone).size!==s.priorityDone.length)fail('Lista de itens atendidos inválida.');
+  if(!['due-order','manual'].includes(s.prioritySort))fail('Ordenação de prioridades inválida.');
   if(!['readable','standard'].includes(s.readingMode))fail('Modo de leitura inválido.');
-  return {slideSeconds:s.slideSeconds,transitionEffect:s.transitionEffect,transitionDuration:s.transitionDuration,durations:{...s.durations},enabled:{oee:false,...s.enabled},includePpr:s.includePpr,includeAlerts:s.includeAlerts,selectedAlertIds:s.selectedAlertIds===null?null:[...new Set(s.selectedAlertIds)],pprSeconds:s.pprSeconds,pprEnabled:{...s.pprEnabled},pprDurations:{...s.pprDurations},priorityMode:s.priorityMode,priorityOrder:[...s.priorityOrder],priorityDone:[...s.priorityDone],viewGroups:validateGroups(s.viewGroups),readingMode:s.readingMode};
+  return {slideSeconds:s.slideSeconds,transitionEffect:s.transitionEffect,transitionDuration:s.transitionDuration,durations:{...s.durations},enabled:{oee:false,...s.enabled},includePpr:s.includePpr,includeAlerts:s.includeAlerts,selectedAlertIds:s.selectedAlertIds===null?null:[...new Set(s.selectedAlertIds)],pprSeconds:s.pprSeconds,pprEnabled:{...s.pprEnabled},pprDurations:{...s.pprDurations},priorityMode:s.priorityMode,prioritySort:s.prioritySort,priorityOrder:[...s.priorityOrder],priorityDone:[...s.priorityDone],viewGroups:validateGroups(s.viewGroups),readingMode:s.readingMode};
 }
 export class ControlStore{
   constructor(dir,config){this.file=path.join(dir,'programacao.json');this.config=config;this.queue=Promise.resolve();}

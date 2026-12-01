@@ -60,12 +60,12 @@ try{
   await page.locator('[data-priority-done-details] summary').click();await page.locator(`[data-priority-restore="${doneId}"]`).click();
   assert.equal(await page.locator(`[data-priority-add="${doneId}"]`).count(),1);
   for(const id of priorityIds)await page.locator(`[data-priority-add="${id}"]`).click();
-  await page.locator('[data-priority-up="1"]').click();
+  await page.locator('[data-priority-dialog] [data-priority-tv-sort]').selectOption('manual');await page.locator('[data-priority-up="1"]').click();
   await page.locator('[data-priority-apply]').click();await page.getByText('Programação salva.',{exact:false}).waitFor();
   let priorityState;
   for(let i=0;i<80;i++){priorityState=await fetch(`${tvBase}/api/control`).then(r=>r.json());if(!priorityState.busy&&priorityState.priorityPublishedMode==='manual')break;await new Promise(r=>setTimeout(r,250));}
   assert.deepEqual(priorityState.priorityPublishedIds,[...priorityIds].reverse());
-  assert.equal(priorityState.screens.filter(s=>s.id.startsWith('carteira')).length,2);
+  assert.equal(priorityState.screens.filter(s=>s.id.startsWith('carteira')).length,1);
   await page.reload({waitUntil:'domcontentloaded'});await page.evaluate(()=>{openStationSettings();showSettingsSection('usinagem');});await page.locator('[data-save]').waitFor();
   assert.equal(await page.locator('[data-priority-mode]').inputValue(),'manual');
   assert.deepEqual((await fetch(`${tvBase}/api/control`).then(r=>r.json())).settings.priorityOrder,[...priorityIds].reverse());

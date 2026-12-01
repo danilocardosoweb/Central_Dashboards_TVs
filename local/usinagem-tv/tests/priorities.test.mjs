@@ -5,7 +5,7 @@ import {defaults,validateSettings} from '../lib/control.mjs';
 const candidates=[{id:'a',due:'2026-12-10'},{id:'b',due:'2026-12-02'},{id:'c',due:null}];
 const model={backlog:{candidates,next:[],toProduce:3}};
 test('prioridades manuais seguem a ordem escolhida, incluem pedido sem data e não completam a lista automaticamente',()=>{
- const result=applyPriorities(model,{priorityMode:'manual',priorityOrder:['c','a','excluido']});
+ const result=applyPriorities(model,{priorityMode:'manual',prioritySort:'manual',priorityOrder:['c','a','excluido']});
  assert.deepEqual(result.backlog.next.map(o=>o.id),['c','a']);assert.equal(result.backlog.priorityMode,'manual');assert.equal(model.backlog.next.length,0);
  assert.equal(applyPriorities(model,{priorityMode:'manual',priorityOrder:[]}).backlog.next.length,0);
 });
@@ -37,4 +37,13 @@ test('quantidade igual ou superior atende automaticamente, sem aceitar parcial, 
   const result=applyPriorities(m,{priorityMode,priorityOrder:['exact','pending']});
   assert.deepEqual(result.backlog.next.map(o=>o.id),['pending']);assert.equal(result.backlog.candidates[0].autoFulfilled,true);
  }
+});
+
+
+test('prioridades por data usam pedido/item numérico no empate, com sem data no final',()=>{
+ const rows=[{id:'a',due:'2026-12-02',order:'87951/100'},{id:'b',due:'2026-12-01',order:'87951/20'},{id:'c',due:'2026-12-01',order:'87951/10'},{id:'d',due:'2026-12-01',order:'87949/60'},{id:'e',due:null,order:'1/1'}];
+ const model={backlog:{candidates:rows,next:[]}};
+ const result=applyPriorities(model,{priorityMode:'manual',priorityOrder:['e','a','b','c','d']});assert.deepEqual(result.backlog.next.map(o=>o.id),['d','c','b','a','e']);
+ assert.deepEqual(applyPriorities(model,{priorityMode:'auto'}).backlog.next.map(o=>o.id),['d','c','b','a']);
+ assert.throws(()=>validateSettings({...defaults(),prioritySort:'desc'}),/Ordenação/);
 });

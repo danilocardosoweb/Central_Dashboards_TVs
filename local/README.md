@@ -47,7 +47,7 @@ Dados, configurações particulares, logs, backups e dependências não são ver
 
 ## Prioridades manuais
 
-Na aba Usinagem, use **Definir prioridades de produção**. Busque por cliente, pedido, produto ou ferramenta, clique em **Priorizar** e ordene com as setas. Salve a programação para gerar as imagens com um pedido por página no modo de leitura para TV (dois na visão detalhada). O modo manual mostra somente a seleção; pedidos sem saldo ou encerrados deixam de aparecer. O modo automático restaura os seis primeiros pedidos por data. A escolha fica no serviço local; não altera a carteira no banco.
+Na aba Usinagem, use **Definir prioridades de produção**. Busque por cliente, pedido, produto ou ferramenta, clique em **Priorizar** e ordene com as setas. Salve a programação para gerar as imagens com até cinco pedidos por página. O modo manual mostra somente a seleção; pedidos sem saldo ou encerrados deixam de aparecer. O modo automático restaura os seis primeiros pedidos por data. A escolha fica no serviço local; não altera a carteira no banco.
 
 ### Itens atendidos e filtros
 
@@ -82,7 +82,7 @@ A prévia web e o Roku V70 aguardam o fim da tela atual para aplicar uma mudanç
 
 ## Leitura em TV de 42 polegadas
 
-O novo padrão **TV 42″ · leitura a 5 metros** usa números principais de até 132 px, métricas de 72 px e rótulos principais próximos de 40–48 px em Full HD. Mantém peças/kg e contribuições de TB/TC juntos. Cada período tem resumo e evolução; os gráficos de peças e kg ficam na mesma página de evolução. Prioridades mostram um pedido por página; máquinas, três por página; turnos e operadores ficam separados. OEE é paginado por período e continua desabilitado inicialmente. A visão detalhada anterior continua disponível no portal.
+O novo padrão **TV 42″ · leitura a 5 metros** usa números principais de até 132 px, métricas de 72 px e rótulos principais próximos de 40–48 px em Full HD. Mantém peças/kg e contribuições de TB/TC juntos. Cada período tem resumo e evolução; os gráficos de peças e kg ficam na mesma página de evolução. Prioridades mostram até cinco pedidos por página; máquinas, três por página; turnos e operadores ficam separados. OEE é paginado por período e continua desabilitado inicialmente. A visão detalhada anterior continua disponível no portal.
 
 Essa escolha prioriza cinco metros com aumento contido de páginas, conforme preferência do usuário. Não foi validada fisicamente a dez metros; tamanho nominal da fonte não equivale à altura real das letras. Referência de proporcionalidade entre distância e altura: [Queensland Health — wayfinding](https://www.health.qld.gov.au/__data/assets/pdf_file/0024/1501593/Wayfinding-design-principles.pdf). Confirme a leitura no local com a TV em tela cheia, incluindo iluminação e ângulo reais.
 
@@ -103,3 +103,10 @@ Os grupos mostram uma sequência resumida em minutos e cartões expansíveis. A 
 ### Média nos gráficos de evolução
 
 Os gráficos de peças e kg exibem uma linha tracejada com o valor da média, nos recortes diário, semanal e mensal, nos dois modos de leitura. A média usa todos os períodos do gráfico, incluindo zeros e o período atual em andamento. Valores desconhecidos não viram zero: são excluídos do divisor e a legenda informa a cobertura parcial. Se não houver valor conhecido, a média fica indisponível. A linha usa a mesma escala vertical das barras e as novas imagens chegam ao Roku pela programação existente; não exige atualizar o canal.
+
+
+### Cinco prioridades por tela
+
+As prioridades agora usam uma tabela de até cinco pedidos por página nos dois formatos de leitura, com cliente, pedido/item, ferramenta, comprimentos longo/acabado, quantidades pedida/apontada e data prevista. Não são adicionados pedidos para completar a última página: a seleção manual e as exclusões de atendidos continuam respeitadas.
+
+O padrão **Data prevista mais antiga, depois pedido/item** ordena os pedidos escolhidos pela data da base e desempata pelo número do pedido e item com comparação numérica (10 antes de 100). Itens sem data, quando escolhidos manualmente, ficam ao final. A Central mantém a opção **Minha sequência manual** para usar as setas. A ordem de escolha permanece guardada e o critério de exibição fica em `prioritySort`; mudar o critério regenera as imagens. A referência continua sendo faturamento previsto, não uma data de entrega independente. Essa alteração chega ao Roku nas imagens, sem reinstalar o canal.

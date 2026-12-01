@@ -16,7 +16,7 @@ export function organizeUsinagem(root,data,draft,changed,message){
  const content=document.createElement('section');content.className='usi-panel usi-content-panel';
  const buckets=new Map();for(const f of data.screens){const id=base(f.id);if(!buckets.has(id))buckets.set(id,[]);buckets.get(id).push(f);}
  const pageName=(f,id)=>{
-  if(id==='carteira'){const order=data.priorityCandidates?.find(o=>o.id===data.priorityPublishedIds?.[f.page||0]);return order?`${order.client} · Pedido ${order.order}`:`Pedido · página ${(f.page||0)+1}`;}
+  if(id==='carteira'){const from=(f.page||0)*5,ids=(data.priorityPublishedIds||[]).slice(from,from+5),orders=ids.map(id=>data.priorityCandidates?.find(o=>o.id===id)).filter(Boolean);return orders.length?`Pedidos ${from+1}–${from+orders.length} · ${orders.map(o=>o.order).join(' · ')}`:`Prioridades · página ${(f.page||0)+1}`;}
   if(['diaria','semanal','mensal'].includes(id))return f.page?'Evolução em peças e kg':'Resumo de produção';
   if(id==='turnos')return f.page?'Produtividade por operador':'Comparativo dos turnos';
   return f.title+(buckets.get(id)?.length>1?` · página ${(f.page||0)+1}`:'');
