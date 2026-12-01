@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {chromium} from 'playwright';
+import {applyPriorities} from './lib/priorities.mjs';
 import {buildDashboard} from './lib/model.mjs';
 import {loadSource} from './lib/source.mjs';
 import {screensFor} from './lib/view.mjs';
@@ -44,7 +45,7 @@ async function openBrowser(){let last;for(const opts of [{channel:'chrome'},{cha
 export async function createService(config=null,{source=loadSource,dataDir=path.join(ROOT,'dados'),centralProvider=null}={}) {
   config ||= await configuration();
   const DATA=path.resolve(dataDir),MEDIA=path.join(DATA,'imagens');
-  let publication=null,error=null,lastAttempt=null,busy=false,currentJob=null,timer=null,closed=false,heartbeat=null;
+  let publication=null,error=null,lastAttempt=null,busy=false,currentJob=null,timer=null,closed=false,heartbeat=null,priorityDirty=false;
   await fs.mkdir(MEDIA,{recursive:true});
   const controls=new ControlStore(DATA,config);
   const central=centralProvider===false?{payload:{},error:null,revision:0,media:x=>x,start:async()=>{},close:async()=>{}}:centralProvider||new CentralContent(DATA,config.primaryUrl);
@@ -78,22 +79,22 @@ export async function createService(config=null,{source=loadSource,dataDir=path.
     }catch(e){const target=path.resolve(dir);if(path.dirname(target)===path.resolve(MEDIA)&&generation!==publication?.generation)await fs.rm(target,{recursive:true,force:true});throw e;}
     finally{if(browser)await browser.close();}
   }
-  async function update(){
+  async function update(reuse=false){
     if(busy||closed)return;
-    busy=true;lastAttempt=new Date().toISOString();
-    try{const raw=await source(config);const model=buildDashboard(raw,{quantityMeaning:config.quantityMeaning,dailyTargets:config.dailyTargets});await renderAndPublish(model);error=null;console.log(`[usinagem] ${publication.createdAt} · ${publication.files.length} telas publicadas · ${model.monthly.records} apontamentos no mês`);}
+    busy=true;priorityDirty=false;lastAttempt=new Date().toISOString();
+    try{const base=reuse&&publication?.dashboard.backlog.candidates?publication.dashboard:buildDashboard(await source(config),{quantityMeaning:config.quantityMeaning,dailyTargets:config.dailyTargets});const control=await controls.read();const model=applyPriorities(base,control.settings);await renderAndPublish(model);if(!reuse)error=null;console.log(`[usinagem] ${publication.createdAt} · ${publication.files.length} telas publicadas · ${model.monthly.records} apontamentos no mês`);}
     catch(e){error=String(e.message).slice(0,500);console.error('[usinagem] Últimas imagens preservadas:',error);}
-    finally{busy=false;}
+    finally{busy=false;if(priorityDirty&&!closed)schedule(true);}
   }
-  function schedule(){if(busy)return false;currentJob=update();return true;}
+  function schedule(reuse=false){if(busy)return false;currentJob=update(reuse);return true;}
   const server=http.createServer(async(req,res)=>{
     try{
       const url=new URL(req.url,'http://local');const route=url.pathname;
       if(req.method==='GET'&&route==='/api/state'){const {control}=await planFor();return send(res,200,rokuState(publication,config,{error,control,central:central.payload,media:u=>central.media(u)}));}
       if(req.method==='GET'&&route==='/api/dashboard'){const {control,plan}=await planFor();return publication?send(res,200,{dashboard:publication.dashboard,slideSeconds:control.settings.slideSeconds,settings:control.settings,controlRevision:control.revision,playlist:plan.items,banners:plan.banners,error,busy}):send(res,503,{error:error||'Primeira atualização em andamento.'});}
       if(route==='/api/control'){
-        if(req.method==='GET'){const {control,plan}=await planFor();return send(res,200,{...control,ready:Boolean(publication),busy,error,source:publication?.createdAt,central:{error:central.error,lastSync:central.lastSync,pprReady:central.payload.ppr?.renderStatus==='ready'},pprScreens:selectedPpr(central.payload.ppr).map(s=>({id:s.id,title:s.title||'PPR',imageUrl:central.media(s.imageUrl)})),screens:(publication?.files||[]).map(f=>({...f,imageUrl:`${config.primaryUrl}/imagens/${publication.generation}/${f.id}.png`})),alerts:(central.payload.alerts||[]).map(a=>({id:a.id,title:a.title,enabled:a.enabled,start:a.start,end:a.end,areaIds:a.areaIds,stationIds:a.stationIds,displayMode:a.displayMode})),playlist:plan.items.map(i=>({id:i.id,title:i.title,duration:i.duration,source:i.source||'indicator'}))});}
-        if(req.method==='PUT'){if(!localRequest(req)||req.headers.origin&&req.headers.origin!==`http://${req.headers.host}`)return send(res,403,{error:'Salve pela Central local.'});return send(res,200,await controls.save(await body(req)));}
+        if(req.method==='GET'){const {control,plan}=await planFor();return send(res,200,{...control,ready:Boolean(publication),busy,error,source:publication?.createdAt,central:{error:central.error,lastSync:central.lastSync,pprReady:central.payload.ppr?.renderStatus==='ready'},priorityCandidates:publication?.dashboard.backlog.candidates||[],priorityPublishedMode:publication?.dashboard.backlog.priorityMode,priorityPublishedIds:publication?.dashboard.backlog.next.map(o=>o.id)||[],pprScreens:selectedPpr(central.payload.ppr).map(s=>({id:s.id,title:s.title||'PPR',imageUrl:central.media(s.imageUrl)})),screens:(publication?.files||[]).map(f=>({...f,imageUrl:`${config.primaryUrl}/imagens/${publication.generation}/${f.id}.png`})),alerts:(central.payload.alerts||[]).map(a=>({id:a.id,title:a.title,enabled:a.enabled,start:a.start,end:a.end,areaIds:a.areaIds,stationIds:a.stationIds,displayMode:a.displayMode})),playlist:plan.items.map(i=>({id:i.id,title:i.title,duration:i.duration,source:i.source||'indicator'}))});}
+        if(req.method==='PUT'){if(!localRequest(req)||req.headers.origin&&req.headers.origin!==`http://${req.headers.host}`)return send(res,403,{error:'Salve pela Central local.'});const before=await controls.read(),saved=await controls.save(await body(req));if(JSON.stringify([before.settings.priorityMode,before.settings.priorityOrder])!==JSON.stringify([saved.settings.priorityMode,saved.settings.priorityOrder])){priorityDirty=true;schedule(true);}return send(res,200,saved);}
       }
       if(req.method==='GET'&&route==='/api/health')return send(res,200,{service:'usinagem-tv',version:'1.0.0',tvIp:config.tvIp,ready:Boolean(publication),busy,error,lastAttempt,lastSuccess:publication?.createdAt,images:publication?.files.length||0,tv:heartbeat?{...heartbeat,online:Date.now()-Date.parse(heartbeat.receivedAt)<150000}:null});
       if(req.method==='POST'&&route==='/api/refresh'){
@@ -126,7 +127,7 @@ export async function createService(config=null,{source=loadSource,dataDir=path.
       const buffer=await fs.readFile(file);res.writeHead(200,{'Content-Type':MIME[path.extname(file)]||'application/octet-stream','Content-Length':buffer.length,'Cache-Control':route.startsWith('/imagens/')?'public, max-age=3600':'no-store','X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:buffer);
     }catch(e){if(!res.headersSent)send(res,e.status||(e.code==='ENOENT'?404:500),{error:e.code==='ENOENT'?'Arquivo não encontrado.':e.status?e.message:'Falha ao atender a solicitação.'});else res.destroy();}
   });
-  return {server,async listen(){await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(config.port,'0.0.0.0',resolve);});config.port=server.address().port;await central.start();schedule();timer=setInterval(schedule,config.refreshSeconds*1000);return config.port;},update,
+  return {server,async listen(){await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(config.port,'0.0.0.0',resolve);});config.port=server.address().port;await central.start();schedule();timer=setInterval(()=>schedule(),config.refreshSeconds*1000);return config.port;},update,
     async close(){closed=true;clearInterval(timer);await central.close();if(currentJob)await currentJob;await new Promise(resolve=>server.close(resolve));},
     get status(){return {publication,error,busy};}};
 }

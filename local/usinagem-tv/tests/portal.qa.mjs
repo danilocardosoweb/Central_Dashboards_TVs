@@ -40,6 +40,23 @@ try{
   await page.evaluate(()=>{openStationSettings();showSettingsSection('usinagem');});await page.locator('[data-save]').waitFor();
   assert.ok(await page.locator('.usi-page').count()>=8);
   assert.doesNotMatch(await page.locator('#usinagemRoot').innerText(),/Aguardando fonte de dados|Fonte de dados não configurada/);
+  const priorityInitial=await fetch(`${tvBase}/api/control`).then(r=>r.json());
+  const priorityIds=priorityInitial.priorityCandidates.slice(-2).map(o=>o.id);
+  assert.equal(priorityIds.length,2);
+  for(const id of priorityIds)await page.locator(`[data-priority-add="${id}"]`).click();
+  await page.locator('[data-priority-up="1"]').click();
+  await page.locator('[data-save]').click();await page.getByText('Programação salva.',{exact:false}).waitFor();
+  let priorityState;
+  for(let i=0;i<80;i++){priorityState=await fetch(`${tvBase}/api/control`).then(r=>r.json());if(!priorityState.busy&&priorityState.priorityPublishedMode==='manual')break;await new Promise(r=>setTimeout(r,250));}
+  assert.deepEqual(priorityState.priorityPublishedIds,[...priorityIds].reverse());
+  assert.equal(priorityState.screens.filter(s=>s.id.startsWith('carteira')).length,1);
+  await page.reload({waitUntil:'domcontentloaded'});await page.evaluate(()=>{openStationSettings();showSettingsSection('usinagem');});await page.locator('[data-save]').waitFor();
+  assert.equal(await page.locator('[data-priority-mode]').inputValue(),'manual');
+  assert.deepEqual((await fetch(`${tvBase}/api/control`).then(r=>r.json())).settings.priorityOrder,[...priorityIds].reverse());
+  await page.locator('[data-priority-mode]').selectOption('auto');await page.locator('[data-save]').click();await page.getByText('Programação salva.',{exact:false}).waitFor();
+  for(let i=0;i<80;i++){priorityState=await fetch(`${tvBase}/api/control`).then(r=>r.json());if(!priorityState.busy&&priorityState.priorityPublishedMode==='auto')break;await new Promise(r=>setTimeout(r,250));}
+  assert.equal(priorityState.priorityPublishedMode,'auto');
+  await page.reload({waitUntil:'domcontentloaded'});await page.evaluate(()=>{openStationSettings();showSettingsSection('usinagem');});await page.locator('[data-save]').waitFor();
   const getControl=()=>fetch(`${tvBase}/api/control`).then(r=>r.json()),before=await getControl(),screen=before.screens[0].id;
   await page.locator('[data-effect]').selectOption('fade');await page.locator(`[data-screen-duration="${screen}"]`).fill('26');await page.locator(`[data-screen-duration="${screen}"]`).blur();
   const pprId=before.pprScreens[0].id;await page.locator(`[data-pick-kind="pprEnabled"][data-pick-id="${pprId}"]`).uncheck();

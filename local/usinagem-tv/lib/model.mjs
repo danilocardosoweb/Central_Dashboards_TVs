@@ -253,17 +253,18 @@ export function buildDashboard(raw, {now=new Date(),quantityMeaning='good',daily
   const lastProduction=rows.map(r=>r.inicio).sort().at(-1)||null;
   const lastOrderImport=orders.map(o=>o.created_at).filter(Boolean).sort().at(-1)||null;
   const activeStops=stops.filter(r=>!r.fim || Date.parse(r.fim)>+now).map(r=>({machine:r.machineName,reason:r.motivo_parada,since:r.inicio}));
-  const priorities=dueOrders.toSorted((a,b)=>a.dt_fatura.localeCompare(b.dt_fatura)).slice(0,6).map(o=>{
+  const candidates=openOrders.map(o=>{
     const linked=rows.filter(r=>(clean(o.id)&&clean(r.pedido_id)===clean(o.id))||(clean(o.pedido_seq)&&clean(r.pedido_seq||r.ordem_trabalho)===clean(o.pedido_seq)));
     const selected=linked.filter(r=>!r.produto||clean(r.produto).toUpperCase()===clean(o.produto).toUpperCase());
     const u=unit(o.unidade)||'N/I', measures=physicalTotals(selected,now);
     const reported=u==='N/I'?null:measures[u].quantity;
-    return {order:clean(o.pedido_seq),customerOrder:clean(o.pedido_cliente),client:clean(o.cliente)||'Cliente não informado',
+    return {id:clean(o.id)||`${clean(o.pedido_seq)}|${clean(o.produto)}`,order:clean(o.pedido_seq),customerOrder:clean(o.pedido_cliente),client:clean(o.cliente)||'Cliente não informado',
       product:clean(o.produto),tool:productDimensions({produto:o.produto}).tool?.replace(/^([A-Z]+)(\d+)$/,'$1-$2')||'Não informada',
       longLength:productDimensions({produto:o.item_perfil}).lengthMm,finishedLength:productDimensions({produto:o.produto}).lengthMm,
       ordered:numeric(o.qtd_pedido),reported:selected.length?reported:0,reportedPartial:selected.length>0&&(u==='N/I'||measures[u].partial),
       due:o.dt_fatura,dueSource:'dt_fatura',balance:numeric(o.saldo_a_prod),unit:u};
   });
+  const priorities=candidates.filter(o=>/^\d{4}-\d{2}-\d{2}$/.test(o.due||'')).toSorted((a,b)=>a.due.localeCompare(b.due)).slice(0,6);
   const sourceIssues={missingUnits:rows.filter(r=>r.unit==='N/I').length,inferredUnits:rows.filter(r=>!['registro','pendente'].includes(r.unitSource)).length,
     invalidIntervals:rows.filter(r=>!r.validInterval).length,invalidQuantities,futureProduction:futureProduction.length,
     futureStops:(raw.paradas||[]).filter(r=>Date.parse(r.inicio)>+now).length,
@@ -273,6 +274,6 @@ export function buildDashboard(raw, {now=new Date(),quantityMeaning='good',daily
     lastProduction,lastOrderImport,sourceIssues,activeStops,dailyTargets,
     productionSource:'apontamentos · tipo usinagem · sem etapas de embalagem',
     backlog:{total:orders.length,toProduce:openOrders.length,overdue:dueOrders.filter(o=>o.dt_fatura<dates.today).length,units:backlogUnits,
-      next:priorities},
+      next:priorities,candidates,priorityMode:'auto'},
     unavailable:['OEE: faltam ciclos ideais e tempo programado por máquina.','Meta: informar metas diárias por unidade.','Situação da máquina em tempo real: a base contém apontamentos, não telemetria.']};
 }

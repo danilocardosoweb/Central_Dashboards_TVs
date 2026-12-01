@@ -44,3 +44,7 @@ Envie o ZIP ao instalador de desenvolvimento da TV. O aparelho reportou V69 em e
 - `npm run verify` em `usinagem-tv`: verifica o enquadramento das imagens com dados da base.
 
 Dados, configurações particulares, logs, backups e dependências não são versionados. A publicação não modifica banco, permissões ou RLS.
+
+## Prioridades manuais
+
+Na aba Usinagem, use **Definir prioridades de produção**. Busque por cliente, pedido, produto ou ferramenta, clique em **Priorizar** e ordene com as setas. Salve a programação para gerar as imagens com dois pedidos por página. O modo manual mostra somente a seleção; pedidos sem saldo ou encerrados deixam de aparecer. O modo automático restaura os seis primeiros pedidos por data. A escolha fica no serviço local; não altera a carteira no banco.
