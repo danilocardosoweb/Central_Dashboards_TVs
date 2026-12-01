@@ -65,7 +65,7 @@ try{
   let priorityState;
   for(let i=0;i<80;i++){priorityState=await fetch(`${tvBase}/api/control`).then(r=>r.json());if(!priorityState.busy&&priorityState.priorityPublishedMode==='manual')break;await new Promise(r=>setTimeout(r,250));}
   assert.deepEqual(priorityState.priorityPublishedIds,[...priorityIds].reverse());
-  assert.equal(priorityState.screens.filter(s=>s.id.startsWith('carteira')).length,1);
+  assert.equal(priorityState.screens.filter(s=>s.id.startsWith('carteira')).length,2);
   await page.reload({waitUntil:'domcontentloaded'});await page.evaluate(()=>{openStationSettings();showSettingsSection('usinagem');});await page.locator('[data-save]').waitFor();
   assert.equal(await page.locator('[data-priority-mode]').inputValue(),'manual');
   assert.deepEqual((await fetch(`${tvBase}/api/control`).then(r=>r.json())).settings.priorityOrder,[...priorityIds].reverse());
@@ -86,6 +86,15 @@ try{
   assert.equal(await page.locator('[data-effect]').inputValue(),'fade');assert.equal(await page.locator(`[data-screen-duration="${screen}"]`).inputValue(),'26');
   await page.locator(`[data-pick-kind="pprEnabled"][data-pick-id="${pprId}"]`).check();
   await page.locator('[data-effect]').selectOption('slide-left');await page.locator(`[data-screen-duration="${screen}"]`).fill('25');await page.locator(`[data-screen-duration="${screen}"]`).blur();await page.locator('[data-save]').click();await page.getByText('Programação salva.',{exact:false}).waitFor();
+  await page.locator('[data-groups-enabled]').check();
+  assert.equal(await page.locator('[data-group-minutes="0"]').inputValue(),'10');
+  assert.equal(await page.locator('[data-group-minutes="1"]').inputValue(),'5');
+  await page.locator('[data-save]').click();await page.getByText('Programação salva.',{exact:false}).waitFor();
+  const grouped=await getControl();assert.equal(grouped.settings.viewGroups.enabled,true);assert.ok(grouped.groupStartedAt);assert.equal(grouped.viewGroup.id,'focus');
+  const groupNative=await fetch(`${tvBase}/api/state`).then(r=>r.json());assert.ok(groupNative.payload.urls.length>0);assert.ok(groupNative.payload.urls.every(i=>i.id==='usinagem-diaria'||i.id.startsWith('usinagem-carteira')));assert.equal(groupNative.payload.urls.find(i=>i.id==='usinagem-diaria').duration,25);
+  await page.reload({waitUntil:'domcontentloaded'});await page.evaluate(()=>{openStationSettings();showSettingsSection('usinagem');});await page.locator('[data-groups-enabled]').waitFor();assert.equal(await page.locator('[data-groups-enabled]').isChecked(),true);
+  await page.screenshot({path:path.join(output,'portal-grupos.png')});
+  await page.locator('[data-groups-enabled]').uncheck();await page.locator('[data-save]').click();await page.getByText('Programação salva.',{exact:false}).waitFor();
   await page.screenshot({path:path.join(output,'portal-usinagem-controles.png')});
   await page.locator('[data-open-alerts]').click();assert.equal(await page.locator('[data-settings-section="alerts"]').evaluate(e=>e.classList.contains('settings-section-visible')),true);
   await page.evaluate(()=>showSettingsSection('usinagem'));await page.locator('[data-open-ppr]').click();assert.equal(await page.locator('[data-settings-section="ppr"]').evaluate(e=>e.classList.contains('settings-section-visible')),true);assert.deepEqual(errors,[]);

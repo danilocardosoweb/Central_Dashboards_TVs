@@ -29,13 +29,13 @@ Exibição automática: http://localhost:8788/ — sem controles nem rolagem.
 
 Na aba Usinagem, marque individualmente os indicadores e telas do PPR. Ajuste os tempos e a transição e clique em **Salvar programação e enviar à TV**. A seleção é persistida e o Roku sincroniza em até 15 segundos. Avisos também respeitam início, fim e destino; um aviso encerrado não entra na rotação.
 
-A quantidade de telas depende dos dados e da seleção. Nesta publicação eram 10 páginas dos indicadores e 7 do PPR. Os indicadores incluem produção diária/semanal/mensal, peças/kg, produtividade peças/h e kg/h, máquinas, turnos, paletes, qualidade, paradas e prioridades. Pesos estimados e cobertura incompleta são identificados.
+A quantidade de telas depende dos dados e da seleção. Os indicadores incluem produção diária/semanal/mensal, peças/kg, produtividade peças/h e kg/h, máquinas, turnos, paletes, qualidade, paradas e prioridades. Pesos estimados e cobertura incompleta são identificados.
 
-## Roku V69
+## Roku V70
 
-Na pasta `usinagem-tv`, execute `npm run package:roku`. O ZIP fica em `dist/Usinagem_TV_Roku_V_69.zip`. O empacotador compila o BrightScript e gera caminhos internos com `/`, corrigindo o ZIP anterior incompatível. Não sobrescreve um pacote existente.
+Na pasta `usinagem-tv`, execute `npm run package:roku`. O ZIP fica em `dist/Usinagem_TV_Roku_V_70.zip`. O empacotador compila o BrightScript e gera caminhos internos com `/`, corrigindo o ZIP anterior incompatível. Não sobrescreve um pacote existente.
 
-Envie o ZIP ao instalador de desenvolvimento da TV. O aparelho reportou V69 em execução pelo heartbeat. Isso não representa teste prolongado de estabilidade.
+Envie o ZIP ao instalador de desenvolvimento da TV. O V70 foi compilado, mas a instalação e execução física deste pacote ainda precisam ser confirmadas. O heartbeat anterior confirmou V69, não V70.
 
 ## Verificação
 
@@ -47,7 +47,7 @@ Dados, configurações particulares, logs, backups e dependências não são ver
 
 ## Prioridades manuais
 
-Na aba Usinagem, use **Definir prioridades de produção**. Busque por cliente, pedido, produto ou ferramenta, clique em **Priorizar** e ordene com as setas. Salve a programação para gerar as imagens com dois pedidos por página. O modo manual mostra somente a seleção; pedidos sem saldo ou encerrados deixam de aparecer. O modo automático restaura os seis primeiros pedidos por data. A escolha fica no serviço local; não altera a carteira no banco.
+Na aba Usinagem, use **Definir prioridades de produção**. Busque por cliente, pedido, produto ou ferramenta, clique em **Priorizar** e ordene com as setas. Salve a programação para gerar as imagens com um pedido por página no modo de leitura para TV (dois na visão detalhada). O modo manual mostra somente a seleção; pedidos sem saldo ou encerrados deixam de aparecer. O modo automático restaura os seis primeiros pedidos por data. A escolha fica no serviço local; não altera a carteira no banco.
 
 ### Itens atendidos e filtros
 
@@ -70,3 +70,20 @@ OEE inclui máquinas com registros no período, não todas as máquinas cadastra
 Quantidades em kg ou intervalos/sucata inconsistentes deixam o OEE pendente. Qualidade é ponderada pelo tempo ideal de cada produto, preservando a equivalência OEE = tempo ideal de peças boas / tempo planejado. OEE ou desempenho acima de 100% pede revisão; não é limitado artificialmente a 100%. A tabela de sucata posterior é lida separadamente do refugo inicial. Na auditoria desta versão havia refugo nos apontamentos e nenhum registro na tabela `apontamentos_sucata`.
 
 O tema claro mantém a resolução 1920×1080 e usa superfícies brancas, sombras suaves e detalhes em azul/turquesa. Sem bibliotecas de design ou fontes remotas adicionais. Inspiração: [Fluent 2 — elevação](https://fluent2.microsoft.design/elevation). Referência do cálculo: [Vorne — OEE](https://www.oee.com/calculating-oee/).
+
+
+## Grupos de exibição
+
+Na aba Usinagem, ative **Usar grupos de exibição**. O exemplo inicial reserva dez minutos para a produção diária e todas as páginas de prioridades, depois cinco minutos para os demais indicadores. Os grupos começam desligados para preservar a seleção em uso. Escolha telas individuais, todas as páginas de um indicador, PPR ou avisos; configure nome, minutos e sequência. Salve a programação para aplicar. A seleção geral continua sendo o limite: grupos não reativam telas desmarcadas. Não são alterados os segundos de cada tela.
+
+A âncora do ciclo fica persistida. Alterar os grupos inicia um ciclo; alterar só os segundos ou prioridades não reinicia o relógio dos grupos. Grupos sem telas disponíveis são pulados. Se nenhum grupo tiver telas, a seleção geral permanece como contingência. Faixas de aviso acompanham os grupos; o aviso de falha da fonte permanece disponível. O catálogo de grupos lista somente o conteúdo global atualmente habilitado; habilite e salve uma tela antes de adicioná-la a um grupo.
+
+A prévia web e o Roku V70 aguardam o fim da tela atual para aplicar uma mudança de grupo. Há também o intervalo de consulta (cinco segundos na web, até quinze no Roku). Por isso o bloco em minutos é uma janela de programação, com ajuste até terminar o item em andamento; vídeos completos podem alongá-la. V69 recebe a seleção pelo servidor, mas não contém o novo adiamento até o fim do item. Sem servidor, o Roku conserva a última programação válida; não calcula a alternância dos grupos offline.
+
+## Leitura em TV de 42 polegadas
+
+O novo padrão **TV 42″ · leitura a 5 metros** usa números principais de até 132 px, métricas de 72 px e rótulos principais próximos de 40–48 px em Full HD. Mantém peças/kg e contribuições de TB/TC juntos. Cada período tem resumo e evolução; os gráficos de peças e kg ficam na mesma página de evolução. Prioridades mostram um pedido por página; máquinas, três por página; turnos e operadores ficam separados. OEE é paginado por período e continua desabilitado inicialmente. A visão detalhada anterior continua disponível no portal.
+
+Essa escolha prioriza cinco metros com aumento contido de páginas, conforme preferência do usuário. Não foi validada fisicamente a dez metros; tamanho nominal da fonte não equivale à altura real das letras. Referência de proporcionalidade entre distância e altura: [Queensland Health — wayfinding](https://www.health.qld.gov.au/__data/assets/pdf_file/0024/1501593/Wayfinding-design-principles.pdf). Confirme a leitura no local com a TV em tela cheia, incluindo iluminação e ângulo reais.
+
+Validação adicional: `node tests/groups.qa.mjs` testa a troca sintética de grupo no player em execução sem alterar a programação real. `npm run verify` verifica os dois modos com dados atuais e dados sintéticos. Os relatórios e imagens ficam em `dados/revisao` e não são versionados.
