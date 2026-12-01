@@ -87,3 +87,14 @@ O novo padrão **TV 42″ · leitura a 5 metros** usa números principais de at�
 Essa escolha prioriza cinco metros com aumento contido de páginas, conforme preferência do usuário. Não foi validada fisicamente a dez metros; tamanho nominal da fonte não equivale à altura real das letras. Referência de proporcionalidade entre distância e altura: [Queensland Health — wayfinding](https://www.health.qld.gov.au/__data/assets/pdf_file/0024/1501593/Wayfinding-design-principles.pdf). Confirme a leitura no local com a TV em tela cheia, incluindo iluminação e ângulo reais.
 
 Validação adicional: `node tests/groups.qa.mjs` testa a troca sintética de grupo no player em execução sem alterar a programação real. `npm run verify` verifica os dois modos com dados atuais e dados sintéticos. Os relatórios e imagens ficam em `dados/revisao` e não são versionados.
+
+
+## Portal da Usinagem: navegação e seleção
+
+A aba abre um espaço mais largo no desktop, com cinco tarefas: **Telas e conteúdos**, **Grupos de exibição**, **Prioridades**, **Exibição** e **Dados e OEE**. A mudança é exclusiva do portal; não exige outro pacote Roku nem altera a programação salva.
+
+Em Telas e conteúdos, indicadores e suas páginas ficam agrupados. Expanda um indicador para escolher páginas individuais, definir segundos e abrir uma prévia grande; a caixa do conjunto permite selecionar ou ocultar todas as páginas e mostra seleção parcial. Prioridades usam cliente e pedido no nome da página. Busca e filtros de selecionadas/ocultas reduzem a lista. PPR e avisos possuem suas próprias seções de conteúdo. A seleção não é mais repetida em outra grade de miniaturas.
+
+Os grupos mostram uma sequência resumida em minutos e cartões expansíveis. A escolha de telas de cada grupo possui busca. O rodapé permanece acessível para **Salvar e aplicar na TV**, mostra alterações pendentes e mantém o rascunho ao alternar tarefas. Navegação por teclado nas abas, Escape para fechar prévias e layout responsivo estão incluídos. A atualização automática evita substituir campos em edição ou prévias abertas.
+
+`node tests/usinagem-ux.qa.mjs` em central-tvs-local verifica navegação, prévia, busca, seleção por indicador, seleção parcial, preservação do rascunho entre abas e ausência de excesso horizontal em larguras de 650 e 390 pixels. O teste utiliza os serviços locais, mas não salva a programação real. O QA integrado da Usinagem verifica o salvamento em serviços temporários.
