@@ -1,0 +1,356 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="MainScene" extends="Scene">
+    <script type="text/brightscript" uri="pkg:/components/MediaHelpers.brs" />
+    <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
+
+    <children>
+        <!-- Dedicated node: slideshow stays awake even when the alert Video is stopped. -->
+        <Video id="presentationAwake" visible="false" disableScreenSaver="true" enableUI="false" />
+        <Rectangle id="background" width="1920" height="1080" color="0x08111FFF" />
+
+        <Group id="canvas">
+            <Group id="contentGroup">
+                <Poster
+                    id="dashboardImageA"
+                    width="1920"
+                    height="1080"
+                    loadWidth="1920"
+                    loadHeight="1080"
+                    loadDisplayMode="scaleToFit"
+                    visible="false" />
+                <Poster
+                    id="dashboardImageB"
+                    width="1920"
+                    height="1080"
+                    loadWidth="1920"
+                    loadHeight="1080"
+                    loadDisplayMode="scaleToFit"
+                    visible="false" />
+                <Video
+                    id="alertVideo"
+                    width="1920"
+                    height="1080"
+                    visible="false"
+                    loop="false" />
+
+                <Group id="messagePanel">
+                    <Rectangle width="1920" height="1080" color="0x08111FFF" />
+                    <Rectangle id="accent" translation="[92,170]" width="12" height="650" color="0x3B82F6FF" />
+                    <Label
+                        id="kicker"
+                        translation="[140,182]"
+                        width="1500"
+                        height="48"
+                        text="CENTRAL DE DASHBOARDS"
+                        color="0x60A5FAFF"
+                        font="font:MediumBoldSystemFont" />
+                    <Label
+                        id="headline"
+                        translation="[140,255]"
+                        width="1550"
+                        height="200"
+                        wrap="true"
+                        color="0xF8FAFCFF"
+                        font="font:LargeBoldSystemFont" />
+                    <Label
+                        id="body"
+                        translation="[140,475]"
+                        width="1540"
+                        height="180"
+                        wrap="true"
+                        color="0xCBD5E1FF"
+                        font="font:LargeSystemFont" />
+                    <Rectangle
+                        id="actionBackground"
+                        translation="[140,690]"
+                        width="1540"
+                        height="112"
+                        color="0x111D31FF" />
+                    <Label
+                        id="action"
+                        translation="[178,716]"
+                        width="1460"
+                        height="68"
+                        wrap="true"
+                        color="0xE2E8F0FF"
+                        font="font:MediumBoldSystemFont" />
+                    <Label
+                        id="meta"
+                        translation="[140,850]"
+                        width="1540"
+                        height="54"
+                        color="0x94A3B8FF"
+                        font="font:MediumSystemFont" />
+                </Group>
+
+                <Group id="pprPanel" visible="false">
+                    <Rectangle id="pprBackground" width="1920" height="1080" color="0xF8FAFCFF" />
+                    <Rectangle translation="[0,0]" width="1920" height="12" color="0x38BDF8FF" />
+                    <Rectangle id="pprHeaderLine" translation="[92,205]" width="1736" height="2" color="0xDBEAFEFF" />
+                    <Rectangle id="pprPeriodBackground" translation="[1420,62]" width="400" height="76" color="0xDBEAFEFF" />
+                    <Poster id="pprGaugeCard" translation="[62,232]" width="640" height="796" uri="pkg:/images/ppr/card.png" blendColor="0xFFFFFFFF" />
+                    <Poster id="pprContentCard" translation="[734,232]" width="1124" height="796" uri="pkg:/images/ppr/card.png" blendColor="0xFFFFFFFF" />
+                    <Label id="pprKicker" translation="[92,52]" width="1120" height="40"
+                        text="PROGRAMA DE PARTICIPAÇÃO NOS RESULTADOS" color="0x38BDF8FF"
+                        font="font:MediumBoldSystemFont" />
+                    <Label id="pprTitle" translation="[92,104]" width="1300" height="96" wrap="true"
+                        text="Acompanhamento do PPR" color="0x0F172AFF"
+                        font="font:LargeBoldSystemFont" />
+                    <Label id="pprPeriod" translation="[1430,82]" width="390" height="58"
+                        horizAlign="center" color="0x1E40AFFF" font="font:MediumBoldSystemFont" />
+
+                    <Group id="pprThermometerGroup" visible="false">
+                        <!-- Curved assets are packaged locally: the gauge never depends on a remote PNG. -->
+                        <Poster id="pprThermometerRail" translation="[196,254]" width="134" height="632" uri="pkg:/images/ppr/capsule.png" blendColor="0x94A3B8FF" />
+                        <Poster id="pprThermometerTrack" translation="[204,262]" width="118" height="616" uri="pkg:/images/ppr/capsule.png" blendColor="0xF1F5F9FF" />
+                        <Rectangle id="pprThermometerFill" translation="[218,868]" width="90" height="0" color="0x22C55EFF" />
+                        <Poster id="pprThermometerCap" translation="[218,780]" width="90" height="90" uri="pkg:/images/ppr/circle.png" blendColor="0x22C55EFF" visible="false" />
+                        <Rectangle id="pprThermometerGoalMarker" translation="[188,462]" width="150" height="5" color="0x0F172AFF" />
+                        <Rectangle id="pprThermometerValueMarker" translation="[188,866]" width="150" height="3" color="0x22C55EFF" />
+                        <Poster id="pprBulbTrack" translation="[185,846]" width="156" height="156" uri="pkg:/images/ppr/circle.png" blendColor="0x94A3B8FF" />
+                        <Poster id="pprBulbHalo" translation="[193,854]" width="140" height="140" uri="pkg:/images/ppr/circle.png" blendColor="0xFFFFFFFF" />
+                        <Poster id="pprBulb" translation="[201,862]" width="124" height="124" uri="pkg:/images/ppr/circle.png" blendColor="0x22C55EFF" />
+                        <Label id="pprScale150" translation="[358,238]" width="318" height="76" wrap="true" color="0x475569FF" font="font:SmallBoldSystemFont" />
+                        <Label id="pprScale125" translation="[358,339]" width="318" height="76" wrap="true" color="0x475569FF" font="font:SmallBoldSystemFont" />
+                        <Label id="pprScale100" translation="[358,440]" width="318" height="76" wrap="true" color="0x0F172AFF" font="font:SmallBoldSystemFont" />
+                        <Label id="pprScale75" translation="[358,542]" width="318" height="76" wrap="true" color="0x475569FF" font="font:SmallBoldSystemFont" />
+                        <Label id="pprScale50" translation="[358,643]" width="318" height="76" wrap="true" color="0x475569FF" font="font:SmallBoldSystemFont" />
+                        <Label id="pprScale0" translation="[358,846]" width="318" height="76" wrap="true" color="0x475569FF" font="font:SmallBoldSystemFont" />
+                    </Group>
+
+                    <Label id="pprValueCaption" translation="[650,278]" width="1050" height="42"
+                        text="DESEMPENHO ATUAL" color="0x2563EBFF" font="font:MediumBoldSystemFont" />
+                    <Label id="pprValue" translation="[650,320]" width="1050" height="150"
+                        color="0x0F172AFF" font="font:LargeBoldSystemFont" />
+                    <Label id="pprGoalContext" translation="[650,462]" width="1080" height="48"
+                        color="0x2563EBFF" font="font:MediumBoldSystemFont" />
+                    <Label id="pprName" translation="[650,522]" width="1080" height="82" wrap="true"
+                        color="0x0F172AFF" font="font:LargeBoldSystemFont" />
+                    <Label id="pprDescription" translation="[650,612]" width="1080" height="90" wrap="true"
+                        color="0x64748BFF" font="font:MediumSystemFont" />
+                    <Rectangle id="pprProgressTrack" translation="[650,718]" width="1020" height="12" color="0xCBD5E1FF" />
+                    <Rectangle id="pprProgressFill" translation="[650,718]" width="0" height="12" color="0x2563EBFF" />
+                    <Rectangle id="pprStatusBackground" translation="[650,756]" width="1020" height="86" color="0xECFDF5FF" />
+                    <Rectangle id="pprStatusAccent" translation="[650,756]" width="12" height="86" color="0x22C55EFF" />
+                    <Label id="pprStatus" translation="[690,775]" width="940" height="52"
+                        color="0x166534FF" font="font:MediumBoldSystemFont" />
+                    <Label id="pprDetails" translation="[650,865]" width="1080" height="90" wrap="true"
+                        color="0x94A3B8FF" font="font:MediumSystemFont" />
+
+                    <Group id="pprSummaryGroup" visible="false">
+                        <Rectangle id="pprSummaryScoreCard" translation="[92,250]" width="430" height="220" color="0xFFFFFFFF" />
+                        <Rectangle id="pprSummaryTotalCard" translation="[548,250]" width="390" height="220" color="0xFFFFFFFF" />
+                        <Rectangle id="pprSummaryReachedCard" translation="[964,250]" width="390" height="220" color="0xFFFFFFFF" />
+                        <Rectangle id="pprSummaryAttentionCard" translation="[1380,250]" width="390" height="220" color="0xFFFFFFFF" />
+                        <Label translation="[124,278]" width="360" height="40" text="ÍNDICE CONSOLIDADO" color="0x64748BFF" font="font:MediumBoldSystemFont" />
+                        <Label id="pprSummaryAverage" translation="[124,326]" width="360" height="105" color="0x2563EBFF" font="font:LargeBoldSystemFont" />
+                        <Label translation="[580,278]" width="320" height="40" text="INDICADORES ATIVOS" color="0x64748BFF" font="font:MediumBoldSystemFont" />
+                        <Label id="pprSummaryTotal" translation="[580,326]" width="320" height="105" color="0x0F172AFF" font="font:LargeBoldSystemFont" />
+                        <Label translation="[996,278]" width="320" height="40" text="META ATINGIDA" color="0x64748BFF" font="font:MediumBoldSystemFont" />
+                        <Label id="pprSummaryReached" translation="[996,326]" width="320" height="105" color="0x22C55EFF" font="font:LargeBoldSystemFont" />
+                        <Label translation="[1412,278]" width="320" height="40" text="PONTOS DE ATENÇÃO" color="0x64748BFF" font="font:MediumBoldSystemFont" />
+                        <Label id="pprSummaryAttention" translation="[1412,326]" width="320" height="105" color="0xF59E0BFF" font="font:LargeBoldSystemFont" />
+                        <Rectangle id="pprSummaryListCard" translation="[92,500]" width="1678" height="460" color="0xFFFFFFFF" />
+                        <Label translation="[130,530]" width="1600" height="42" text="RESULTADOS DO PERÍODO" color="0x2563EBFF" font="font:MediumBoldSystemFont" />
+                        <Label id="pprSummaryList" translation="[130,590]" width="1600" height="325" wrap="true" color="0x334155FF" font="font:MediumSystemFont" />
+                    </Group>
+                </Group>
+            </Group>
+            <Group id="countdownOverlay" translation="[1800,1008]" visible="false">
+                <Rectangle width="76" height="48" color="0x08111FCC" />
+                <Label id="countdownLabel" translation="[6,7]" width="64" height="34"
+                    text="00:00" horizAlign="center"
+                    color="0xFFFFFFFF" font="font:SmallSystemFont" />
+            </Group>
+
+            <Group id="bannerGroup" translation="[48,832]" opacity="0" visible="false">
+                <Rectangle id="bannerShadow" translation="[10,12]" width="1824" height="200" color="0x02061788" />
+                <Rectangle id="bannerBackground" width="1824" height="200" color="0x0F172AFA" />
+                <Rectangle id="bannerAccent" width="16" height="200" color="0x2563EBFF" />
+                <Rectangle id="bannerIconBackground" translation="[48,38]" width="124" height="124" color="0x2563EBFF" />
+                <Label id="bannerIcon" translation="[48,50]" width="124" height="100"
+                    text="i" horizAlign="center" vertAlign="center" color="0xFFFFFFFF"
+                    font="font:LargeBoldSystemFont" />
+                <Label id="bannerCategory" translation="[208,24]" width="510" height="38"
+                    color="0x60A5FAFF" font="font:SmallSystemFont" />
+                <Label id="bannerTitle" translation="[208,62]" width="610" height="70"
+                    color="0xFFFFFFFF" font="font:LargeBoldSystemFont" />
+                <Label id="bannerBody" translation="[850,42]" width="900" height="84"
+                    wrap="true" vertAlign="center" color="0xFFFFFFFF"
+                    font="font:MediumSystemFont" />
+                <ScrollingLabel id="bannerScrollingBody" translation="[850,55]" maxWidth="900" height="64"
+                    visible="false" scrollSpeed="80" repeatCount="-1" horizAlign="left" vertAlign="center"
+                    color="0xFFFFFFFF" font="font:MediumSystemFont" />
+                <Rectangle id="bannerDivider" translation="[824,32]" width="2" height="136" color="0x334155FF" />
+                <Label id="bannerAction" translation="[850,132]" width="900" height="42"
+                    color="0xFDE68AFF" font="font:SmallSystemFont" />
+                <Label id="bannerMeta" translation="[208,140]" width="610" height="34"
+                    color="0x94A3B8FF" font="font:SmallSystemFont" />
+            </Group>
+
+            <Group id="statusGroup" visible="false">
+                <Rectangle translation="[0,0]" width="1920" height="66" color="0x050B14E8" />
+                <Label
+                    id="stationLabel"
+                    translation="[42,14]"
+                    width="800"
+                    height="42"
+                    color="0xF8FAFCFF"
+                    font="font:MediumBoldSystemFont" />
+                <Label
+                    id="syncLabel"
+                    translation="[930,14]"
+                    width="930"
+                    height="42"
+                    horizAlign="right"
+                    color="0x94A3B8FF"
+                    font="font:MediumSystemFont" />
+            </Group>
+
+            <Group id="stationOverlay" visible="false">
+                <Rectangle width="1920" height="1080" color="0x050B14F8" />
+                <Rectangle translation="[340,150]" width="1240" height="780" color="0x111D31FF" />
+                <Label
+                    translation="[420,215]"
+                    width="1080"
+                    height="72"
+                    text="Escolha o setor desta TV"
+                    color="0xF8FAFCFF"
+                    font="font:LargeBoldSystemFont" />
+                <Label
+                    id="stationHelp"
+                    translation="[420,300]"
+                    width="1080"
+                    height="64"
+                    text="Use as setas e pressione OK. Para trocar depois, pressione OK ou *."
+                    color="0x94A3B8FF"
+                    font="font:MediumSystemFont" />
+                <LabelList
+                    id="stationList"
+                    translation="[420,390]"
+                    itemSize="[1080,72]"
+                    numRows="6"
+                    width="1080"
+                    height="430"
+                    color="0xE2E8F0FF"
+                    focusedColor="0xFFFFFFFF"
+                    focusBitmapUri="pkg:/images/focus-row.png"
+                    vertFocusAnimationStyle="floatingFocus" />
+                <Label
+                    translation="[420,850]"
+                    width="1080"
+                    height="42"
+                    text="A estação fica salva somente nesta TV."
+                    color="0x64748BFF"
+                    font="font:SmallSystemFont" />
+            </Group>
+
+            <BusySpinner
+                id="loading"
+                translation="[900,490]"
+                posterUri="pkg:/images/spinner.png"
+                control="stop" />
+
+            <Group id="introGroup" visible="true">
+                <Rectangle width="1920" height="1080" color="0x000000FF" />
+                <Video
+                    id="introVideo"
+                    width="1920"
+                    height="1080"
+                    visible="true"
+                    loop="false"
+                    notificationInterval="1"
+                    enableUI="false" />
+            </Group>
+
+            <Group id="diagnosticsOverlay" visible="false">
+                <Rectangle translation="[50,50]" width="1820" height="300" color="0x050B14F4" />
+                <Label id="diagnosticsTitle" translation="[90,78]" width="1720" height="48"
+                    text="DIAGNOSTICO DO PLAYER" color="0x60A5FAFF" font="font:MediumBoldSystemFont" />
+                <Label id="diagnosticsText" translation="[90,138]" width="1720" height="185"
+                    wrap="true" color="0xE2E8F0FF" font="font:MediumSystemFont" />
+            </Group>
+
+            <Timer id="slideTimer" repeat="false" />
+            <Timer id="countdownTimer" duration="1" repeat="true" />
+            <Timer id="syncTimer" duration="60" repeat="true" />
+            <Timer id="heartbeatTimer" duration="60" repeat="true" />
+            <Timer id="transitionTimer" repeat="false" />
+            <Timer id="imageLoadTimer" duration="8" repeat="false" />
+            <Timer id="connectionRetryTimer" duration="15" repeat="true" />
+            <Timer id="introFallbackTimer" duration="12" repeat="false" />
+            <Timer id="fetchWatchdogTimer" duration="20" repeat="false" />
+            <!-- Confere se o temporizador de troca continua ativo. Ele só atua
+                 enquanto o canal ainda está aberto e jamais fecha o player. -->
+            <Timer id="playbackWatchdogTimer" duration="15" repeat="true" />
+            <Timer id="temporaryAlertTimer" duration="15" repeat="false" />
+            <Timer id="temporaryAlertGapTimer" duration="1" repeat="false" />
+            <Animation id="fadeIn" duration="0.75" easeFunction="outQuad">
+                <FloatFieldInterpolator
+                    key="[0.0,1.0]"
+                    keyValue="[0.0,1.0]"
+                    fieldToInterp="contentGroup.opacity" />
+            </Animation>
+            <Animation id="imageEnter" duration="1.4" easeFunction="inOutQuad">
+                <FloatFieldInterpolator
+                    id="imageEnterOpacity"
+                    key="[0.0,1.0]"
+                    keyValue="[0.0,1.0]"
+                    fieldToInterp="dashboardImageB.opacity" />
+                <Vector2DFieldInterpolator
+                    id="imageEnterTranslation"
+                    key="[0.0,1.0]"
+                    keyValue="[[0.0,0.0],[0.0,0.0]]"
+                    fieldToInterp="dashboardImageB.translation" />
+                <Vector2DFieldInterpolator
+                    id="imageEnterScale"
+                    key="[0.0,1.0]"
+                    keyValue="[[1.0,1.0],[1.0,1.0]]"
+                    fieldToInterp="dashboardImageB.scale" />
+                <!-- A imagem que sai (a outra poster) anda junto: empurrão e dissolve de verdade, sem a tela antiga sumir de uma vez. -->
+                <FloatFieldInterpolator
+                    id="imageExitOpacity"
+                    key="[0.0,1.0]"
+                    keyValue="[1.0,1.0]"
+                    fieldToInterp="dashboardImageA.opacity" />
+                <Vector2DFieldInterpolator
+                    id="imageExitTranslation"
+                    key="[0.0,1.0]"
+                    keyValue="[[0.0,0.0],[0.0,0.0]]"
+                    fieldToInterp="dashboardImageA.translation" />
+            </Animation>
+            <Animation id="temporaryAlertEnter" duration="0.45" easeFunction="outQuad">
+                <Vector2DFieldInterpolator id="temporaryAlertEnterScale" key="[0.0,1.0]" keyValue="[[1.0,1.0],[0.8,0.8]]"
+                    fieldToInterp="contentGroup.scale" />
+                <Vector2DFieldInterpolator id="temporaryAlertEnterTranslation" key="[0.0,1.0]" keyValue="[[0.0,0.0],[192.0,0.0]]"
+                    fieldToInterp="contentGroup.translation" />
+                <FloatFieldInterpolator key="[0.0,1.0]" keyValue="[0.0,1.0]"
+                    fieldToInterp="bannerGroup.opacity" />
+                <Vector2DFieldInterpolator id="temporaryAlertBannerEnterTranslation" key="[0.0,1.0]" keyValue="[[48.0,1080.0],[48.0,832.0]]"
+                    fieldToInterp="bannerGroup.translation" />
+                <FloatFieldInterpolator id="temporaryAlertEnterContentOpacity" key="[0.0,1.0]" keyValue="[1.0,1.0]"
+                    fieldToInterp="contentGroup.opacity" />
+            </Animation>
+            <Animation id="temporaryAlertExit" duration="0.35" easeFunction="inQuad">
+                <Vector2DFieldInterpolator id="temporaryAlertExitScale" key="[0.0,1.0]" keyValue="[[0.8,0.8],[1.0,1.0]]"
+                    fieldToInterp="contentGroup.scale" />
+                <Vector2DFieldInterpolator id="temporaryAlertExitTranslation" key="[0.0,1.0]" keyValue="[[192.0,0.0],[0.0,0.0]]"
+                    fieldToInterp="contentGroup.translation" />
+                <FloatFieldInterpolator key="[0.0,1.0]" keyValue="[1.0,0.0]"
+                    fieldToInterp="bannerGroup.opacity" />
+                <Vector2DFieldInterpolator id="temporaryAlertBannerExitTranslation" key="[0.0,1.0]" keyValue="[[48.0,832.0],[48.0,1080.0]]"
+                    fieldToInterp="bannerGroup.translation" />
+                <FloatFieldInterpolator id="temporaryAlertExitContentOpacity" key="[0.0,1.0]" keyValue="[1.0,1.0]"
+                    fieldToInterp="contentGroup.opacity" />
+            </Animation>
+            <Animation id="temporaryAlertPulse" duration="1.2" repeat="true" easeFunction="inOutQuad">
+                <FloatFieldInterpolator key="[0.0,0.5,1.0]" keyValue="[1.0,0.42,1.0]" fieldToInterp="bannerAccent.opacity" />
+                <FloatFieldInterpolator key="[0.0,0.5,1.0]" keyValue="[1.0,0.68,1.0]" fieldToInterp="bannerIconBackground.opacity" />
+            </Animation>
+            <Animation id="temporaryAlertBlink" duration="0.72" repeat="true">
+                <FloatFieldInterpolator key="[0.0,0.48,0.52,1.0]" keyValue="[1.0,1.0,0.18,0.18]" fieldToInterp="bannerAccent.opacity" />
+                <FloatFieldInterpolator key="[0.0,0.48,0.52,1.0]" keyValue="[1.0,1.0,0.32,0.32]" fieldToInterp="bannerIconBackground.opacity" />
+            </Animation>
+        </Group>
+    </children>
+</component>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="MediaCacheTask" extends="Task">
+    <interface>
+        <field id="url" type="string" />
+        <field id="origins" type="array" />
+        <field id="protectedFiles" type="array" />
+        <field id="result" type="assocarray" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/MediaHelpers.brs" />
+    <script type="text/brightscript" uri="pkg:/components/MediaCacheTask.brs" />
+</component>

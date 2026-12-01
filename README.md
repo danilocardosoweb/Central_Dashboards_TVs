@@ -328,3 +328,8 @@ O modelo atual permite leitura e alteração sem login, conforme o uso interno
 previsto. Por esse motivo, restrinja o endereço do app à rede interna. Se o
 site ficar público na internet, qualquer pessoa que descobrir o endereço poderá
 alterar a programação.
+
+
+## Versão local e Usinagem Roku V69
+
+Os aplicativos locais em uso estão em [`local/`](local/README.md): portal na porta 8787 e serviço exclusivo da Usinagem na porta 8788, com seleção individual de indicadores/PPR, avisos, tempos e transições. Consulte o guia para configurar e gerar o pacote Roku V69.
