@@ -98,3 +98,8 @@ Em Telas e conteúdos, indicadores e suas páginas ficam agrupados. Expanda um i
 Os grupos mostram uma sequência resumida em minutos e cartões expansíveis. A escolha de telas de cada grupo possui busca. O rodapé permanece acessível para **Salvar e aplicar na TV**, mostra alterações pendentes e mantém o rascunho ao alternar tarefas. Navegação por teclado nas abas, Escape para fechar prévias e layout responsivo estão incluídos. A atualização automática evita substituir campos em edição ou prévias abertas.
 
 `node tests/usinagem-ux.qa.mjs` em central-tvs-local verifica navegação, prévia, busca, seleção por indicador, seleção parcial, preservação do rascunho entre abas e ausência de excesso horizontal em larguras de 650 e 390 pixels. O teste utiliza os serviços locais, mas não salva a programação real. O QA integrado da Usinagem verifica o salvamento em serviços temporários.
+
+
+### Média nos gráficos de evolução
+
+Os gráficos de peças e kg exibem uma linha tracejada com o valor da média, nos recortes diário, semanal e mensal, nos dois modos de leitura. A média usa todos os períodos do gráfico, incluindo zeros e o período atual em andamento. Valores desconhecidos não viram zero: são excluídos do divisor e a legenda informa a cobertura parcial. Se não houver valor conhecido, a média fica indisponível. A linha usa a mesma escala vertical das barras e as novas imagens chegam ao Roku pela programação existente; não exige atualizar o canal.
