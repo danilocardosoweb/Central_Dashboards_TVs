@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Importar a configuração antiga</title>
+<style>
+  :root { color-scheme: dark; --bg:#0f172a; --panel:#1e293b; --line:#334155; --text:#e2e8f0; --muted:#94a3b8; --accent:#3b82f6; --ok:#22c55e; --bad:#f87171; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  p.lead { color: var(--muted); margin: 0 0 24px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
+  h2 { font-size: 17px; margin: 0 0 8px; }
+  ol { margin: 8px 0 0 20px; padding: 0; color: var(--text); }
+  li { margin: 4px 0; }
+  code, textarea { font: 13px/1.4 Consolas, monospace; }
+  .cmd { background:#0b1220; border:1px solid var(--line); border-radius:8px; padding:10px 12px; color:#a5f3fc; word-break: break-all; white-space: pre-wrap; max-height: 150px; overflow:auto; }
+  textarea { width:100%; min-height: 140px; background:#0b1220; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:10px; resize: vertical; }
+  button { background: var(--accent); color:#fff; border:0; border-radius:8px; padding:10px 18px; font-size:15px; cursor:pointer; margin-top:10px; }
+  button.secondary { background:#334155; }
+  button:disabled { opacity:.5; cursor:default; }
+  .msg { margin-top: 12px; padding: 10px 12px; border-radius: 8px; display:none; }
+  .msg.ok { display:block; background:#052e16; border:1px solid var(--ok); }
+  .msg.bad { display:block; background:#450a0a; border:1px solid var(--bad); }
+  .note { color: var(--muted); font-size: 14px; }
+  a { color: #93c5fd; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Importar a configuração antiga</h1>
+  <p class="lead">Traz os dashboards, TVs, setores, avisos e PPR da Central online para esta Central local. Só precisa ser feito uma vez.</p>
+
+  <section>
+    <h2>Passo 1 — copiar os dados da Central antiga</h2>
+    <ol>
+      <li>No navegador em que você já usava a Central online, abra o endereço dela.</li>
+      <li>Aperte <b>F12</b> e clique na aba <b>Console</b>.</li>
+      <li>Cole o comando abaixo, aperte <b>Enter</b> e depois volte aqui.</li>
+    </ol>
+    <div class="cmd" id="cmd"></div>
+    <button class="secondary" id="copyCmd" type="button">Copiar comando</button>
+    <p class="note">O comando só lê as configurações guardadas no navegador e copia para a área de transferência. Nada é enviado para a internet.</p>
+  </section>
+
+  <section>
+    <h2>Passo 2 — colar aqui e importar</h2>
+    <textarea id="dump" placeholder="Cole aqui o que o comando copiou (ou escolha um arquivo .json)"></textarea>
+    <div>
+      <input type="file" id="file" accept=".json,application/json">
+    </div>
+    <button id="import" type="button">Importar para esta Central</button>
+    <div class="msg" id="msg"></div>
+    <p class="note">A importação substitui a configuração atual desta Central local (uma cópia de segurança do que existia fica em <code>dados\estado\backups</code>). Depois, clique em <b>Atualizar agora</b> na Central para gerar as imagens dos dashboards de novo; imagens de avisos antigas precisam ser enviadas outra vez.</p>
+    <p><a href="/">Abrir a Central</a></p>
+  </section>
+</main>
+<script>
+  const KEYS = ['dashboardUrls','dashboardTvAreas','dashboardTvStations','dashboardAlertsV2','dashboardAlertHistoryV1','dashboardPprV1','transitionTime','transitionEffect','transitionDuration','refreshInterval','countdownEnabled','messageConfig'];
+  const command = `copy(JSON.stringify(Object.fromEntries(${JSON.stringify(KEYS)}.map(k => [k, localStorage.getItem(k)]))))`;
+  const $ = id => document.getElementById(id);
+  $('cmd').textContent = command;
+  $('copyCmd').onclick = async () => { try { await navigator.clipboard.writeText(command); $('copyCmd').textContent = 'Comando copiado!'; } catch { $('cmd').focus(); } };
+  $('file').onchange = async e => { const f = e.target.files[0]; if (f) $('dump').value = await f.text(); };
+
+  const parse = (text, fallback) => { try { const v = JSON.parse(text || 'null'); return v === null ? fallback : v; } catch { return fallback; } };
+
+  function buildPayload(source) {
+    // Já é uma configuração pronta (arquivo central.json ou só o conteúdo)?
+    const ready = source && source.payload && typeof source.payload === 'object' ? source.payload : source;
+    if (ready && (Array.isArray(ready.urls) || Array.isArray(ready.stations))) return ready;
+    // Senão, é o conteúdo do navegador (chave -> texto)
+    return {
+      version: 1,
+      urls: parse(source.dashboardUrls, []),
+      areas: parse(source.dashboardTvAreas, []),
+      stations: parse(source.dashboardTvStations, []),
+      alerts: parse(source.dashboardAlertsV2, []),
+      alertHistory: parse(source.dashboardAlertHistoryV1, []),
+      ppr: parse(source.dashboardPprV1, null) || undefined,
+      settings: {
+        transitionTime: Number(source.transitionTime) || 30000,
+        transitionEffect: source.transitionEffect || 'fade',
+        transitionDuration: Number(source.transitionDuration) || 1400,
+        refreshInterval: Number(source.refreshInterval) || 5,
+        countdownEnabled: source.countdownEnabled !== 'false'
+      }
+    };
+  }
+
+  function clearOldImages(payload) {
+    // As imagens antigas ficavam na nuvem; aqui elas serão geradas de novo.
+    for (const item of payload.urls || []) {
+      for (const k of ['rokuImageUrl', 'rokuCapturedAt', 'rokuCaptureAttemptedAt', 'rokuCaptureStatus', 'rokuCaptureError']) delete item[k];
+    }
+    if (payload.ppr && typeof payload.ppr === 'object') {
+      payload.ppr.renderedSlides = []; payload.ppr.previousRenderedSlides = [];
+      for (const k of ['renderStatus', 'renderError', 'renderedAt', 'renderVersion', 'renderGeneration']) delete payload.ppr[k];
+    }
+    delete payload.capture;
+    return payload;
+  }
+
+  function show(kind, text) { const m = $('msg'); m.className = 'msg ' + kind; m.textContent = text; }
+
+  $('import').onclick = async () => {
+    let source;
+    try { source = JSON.parse($('dump').value.trim()); } catch { return show('bad', 'Não consegui ler o texto colado. Confira se o comando foi copiado inteiro.'); }
+    const payload = clearOldImages(buildPayload(source));
+    const dashboards = (payload.urls || []).length, tvs = (payload.stations || []).length, alerts = (payload.alerts || []).length;
+    if (!dashboards && !tvs && !alerts) return show('bad', 'Não encontrei dashboards, TVs nem avisos nesse conteúdo. Era o navegador certo?');
+    if (!confirm(`Importar ${dashboards} dashboard(s), ${tvs} TV(s) e ${alerts} aviso(s)? Isso substitui a configuração atual desta Central.`)) return;
+    $('import').disabled = true;
+    try {
+      const current = await fetch('/api/state', { cache: 'no-store' });
+      const revision = current.ok ? (await current.json()).revision : 0;
+      const response = await fetch('/api/state', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ payload, expectedRevision: revision || 0 }) });
+      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || `Erro ${response.status}`);
+      show('ok', `Pronto! Importados: ${dashboards} dashboard(s), ${tvs} TV(s) e ${alerts} aviso(s). Abra a Central e clique em "Atualizar agora".`);
+    } catch (error) {
+      show('bad', 'Não foi possível importar: ' + error.message);
+    } finally { $('import').disabled = false; }
+  };
+</script>
+</body>
+</html>

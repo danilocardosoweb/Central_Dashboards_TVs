@@ -1,0 +1,16 @@
+{
+  "porta": 8787,
+  "enderecoPublico": "",
+  "pastaDados": "./dados",
+  "captura": {
+    "intervaloAutomaticoMinutos": 0,
+    "ocultarNavegador": true,
+    "esperaAposCarregarMs": 18000,
+    "zoomPowerBi": 89,
+    "margemInferiorPowerBi": 90,
+    "largura": 1920,
+    "altura": 1080,
+    "tempoLimiteNavegacaoMs": 120000,
+    "tempoLimiteDeteccaoMs": 45000
+  }
+}

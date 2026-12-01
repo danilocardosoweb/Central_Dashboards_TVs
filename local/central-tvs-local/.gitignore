@@ -1,0 +1,8 @@
+node_modules/
+dados/
+logs/
+dist/
+backups/
+config.json
+config.local.json
+.env*

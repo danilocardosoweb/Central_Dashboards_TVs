@@ -1,0 +1,12 @@
+{
+  "port": 8788,
+  "primaryUrl": "http://192.168.0.122:8788",
+  "reserveUrl": "http://192.168.0.159:8788",
+  "tvIp": "192.168.0.148",
+  "refreshSeconds": 300,
+  "slideSeconds": 25,
+  "supabaseUrl": "https://oykzakzcqjoaeixbxhvb.supabase.co",
+  "publishableKey": "SUA_CHAVE_PUBLICAVEL_SUPABASE",
+  "quantityMeaning": "good",
+  "dailyTargets": {}
+}
