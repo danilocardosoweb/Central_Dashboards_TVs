@@ -54,10 +54,37 @@ function quality(m,page=null){const p={...m.monthly,units:page===null?m.monthly.
 function stops(m){const p=m.monthly;return `<div class="metrics">${metric('Paradas hoje',hours(m.daily.stopHours),`${m.daily.stopCount} registros`,'amber')}${metric('Paradas na semana',hours(m.weekly.stopHours),`${m.weekly.stopCount} registros`,'amber')}${metric('Paradas no mês',hours(p.stopHours),`${p.stopCount} registros`,'amber')}${metric('Setup e troca de racks',hours(p.setupHours),'Incluídos nas paradas do mês','teal')}</div><div class="split">${panel('Principais motivos','Horas no mês',bars(p.reasons))}${panel('Tipos de parada','Horas no mês',bars(p.stopTypes.map(t=>({...t,name:t.name.replaceAll('_',' ')}))))}</div>`;}
 function oeeScreen(m){if(!m.oee)return empty('Atualizando calendário e padrões de produção…');const pct=v=>v==null?'—':fmt(v*100,1)+'%';return `<div class="period-line">Eficiência no calendário operacional<span>Segunda a sexta · almoço e jantar descontados</span></div><div class="oee-periods">${Object.values(m.oee).map(p=>`<section class="panel oee-period"><div class="panel-head"><h2>${esc(p.title)}</h2><span>${date(p.from)} a ${date(p.to)}</span></div><div class="oee-value">${pct(p.oee)}</div><div class="oee-status">${esc(p.status)}</div><div class="oee-factors"><div><span>Disponibilidade</span><b>${pct(p.availability)}</b></div><div><span>Desempenho</span><b>${pct(p.performance)}</b></div><div><span>Qualidade*</span><b>${pct(p.quality)}</b></div></div><div class="oee-coverage">Padrões: ${p.covered}/${p.records} apontamentos<br>${p.machines} máquinas com registros · ${hours(p.plannedHours)} planejadas<br>${hours(p.stopHours)} de paradas no calendário</div></section>`).join('')}</div><div class="screen-note">* Qualidade ponderada pelo ciclo ideal de cada produto. Refeições: TB 12:30–13:30 · TC 20:00–21:00. Madrugada pertence ao TC anterior. OEE cobre máquinas com registros, não toda a capacidade instalada. Padrões ausentes ou inconsistentes deixam o OEE pendente.</div>`;}
 function priorityField(label,value,classes=''){return `<div class="priority-field ${classes}"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`;}
+export function priorityProgress(order){
+  const {ordered,reported,unit:orderUnit,reportedPartial,reportedEstimated}=order;
+  if(!['PC','KG'].includes(orderUnit)||!Number.isFinite(ordered)||ordered<=0||!Number.isFinite(reported)||reported<0)return null;
+  const percent=reported/ordered*100;
+  return Number.isFinite(percent)?{percent,bar:Math.min(100,percent),uncertain:Boolean(reportedPartial||reportedEstimated)}:null;
+}
+function showPriorityProgress(order){
+  const progress=priorityProgress(order);
+  if(!progress)return '<strong class="priority-progress-value">—</strong><small>Sem cálculo</small>';
+  const tone=progress.uncertain?'estimate':progress.percent>=100?'complete':progress.percent>0?'active':'empty-progress';
+  return `<div class="priority-progress ${tone}"><strong class="priority-progress-value">${fmt(progress.percent,1)}%${progress.uncertain?'*':''}</strong><div class="priority-progress-track" aria-hidden="true"><i style="width:${progress.bar}%"></i></div></div>`;
+}
 function priorities(m,page){
   const size=5,orders=m.backlog.next.slice(page*size,page*size+size),mm=x=>x==null?'—':fmt(x);
+  const latest=m.backlog.latestActivity;
+  const isLatest=order=>Boolean(latest&&latest.id===order.id);
   const amount=(n,u,partial=false)=>`<strong>${fmt(n,1)}${partial?'*':''}</strong><small>${unit(u)}</small>`;
-  return `<div class="period-line">Prioridades · ${m.backlog.prioritySort==='manual'?'sequência definida na Central':'data prevista e pedido'}<span>Página ${page+1}/${Math.max(1,Math.ceil(m.backlog.next.length/size))} · ${m.backlog.next.length} prioridades</span></div><section class="priority-board">${orders.length?`<table class="priority-table"><colgroup><col style="width:23%"><col style="width:11%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:12%"><col style="width:12%"><col style="width:12%"></colgroup><thead><tr><th>Cliente</th><th>Pedido / item</th><th>Ferramenta</th><th>Comp.<br>longo</th><th>Comp.<br>acabado</th><th>Qtd.<br>pedido</th><th>Qtd.<br>apontada</th><th>Entrega<br>prevista*</th></tr></thead><tbody>${orders.map(o=>`<tr><td class="priority-client">${esc(o.client)}</td><td class="priority-number">${esc(o.order)}</td><td>${esc(o.tool)}</td><td><strong>${mm(o.longLength)}</strong><small>mm</small></td><td><strong>${mm(o.finishedLength)}</strong><small>mm</small></td><td>${amount(o.ordered,o.unit)}</td><td>${amount(o.reported,o.unit,o.reportedPartial)}</td><td class="priority-date ${o.due&&o.due<m.dates.today?'late':''}">${date(o.due)}</td></tr>`).join('')}</tbody></table>`:empty(m.backlog.priorityMode==='manual'?'Selecione os pedidos prioritários na Central.':'Nenhuma prioridade com data prevista e saldo a produzir.')}</section><div class="screen-note priority-board-note">* Referência: faturamento previsto. Quantidade apontada no histórico do pedido/item. ${orders.some(o=>o.reportedPartial)?'* Apontamento parcial. ':''}Carteira: ${esc(stamp(m.lastOrderImport))}.</div>`;
+  const table=`<table class="priority-table"><colgroup>${[19,11,9,9,9,11,11,12,9].map(w=>`<col style="width:${w}%">`).join('')}</colgroup><thead><tr>
+    <th>Cliente</th><th>Pedido / item</th><th>Ferramenta</th><th>Comp.<br>longo</th><th>Comp.<br>acabado</th>
+    <th class="priority-ordered">Qtd.<br>pedida</th><th class="priority-reported">Qtd.<br>apontada</th><th class="priority-fulfillment">% de<br>atendimento</th><th>Entrega<br>prevista</th>
+    </tr></thead><tbody>${orders.map(o=>{
+      const active=isLatest(o);
+      return `<tr${active?' class="priority-current"':''}><td class="priority-client">${esc(o.client)}</td><td class="priority-number">${esc(o.order)}${active?`<small class="priority-current-tag">Último apontado</small>`:''}</td><td>${esc(o.tool)}</td>
+      <td><strong>${mm(o.longLength)}</strong><small>mm</small></td><td><strong>${mm(o.finishedLength)}</strong><small>mm</small></td>
+      <td class="priority-ordered">${amount(o.ordered,o.unit)}</td><td class="priority-reported">${amount(o.reported,o.unit,o.reportedPartial||o.reportedEstimated)}</td>
+      <td class="priority-fulfillment">${showPriorityProgress(o)}</td><td class="priority-date ${o.due&&o.due<m.dates.today?'late':''}">${date(o.due)}</td></tr>`;
+    }).join('')}</tbody></table>`;
+  const message=m.backlog.priorityMode==='manual'
+    ? m.backlog.prioritySelectedCount>0?'Os pedidos selecionados não têm prioridade ativa na carteira atual. Revise a seleção na Central.':'Selecione os pedidos prioritários na Central.'
+    : 'Nenhuma prioridade com data prevista e saldo a produzir.';
+  return `<div class="period-line">Prioridades · ${m.backlog.prioritySort==='manual'?'sequência definida na Central':'data prevista e pedido'}<span>Página ${page+1}/${Math.max(1,Math.ceil(m.backlog.next.length/size))} · ${m.backlog.next.length} prioridades</span></div><section class="priority-board">${orders.length?table:empty(message)}</section><div class="screen-note priority-board-note">Atendimento: apontado ÷ pedido. ${orders.some(o=>o.reportedPartial||o.reportedEstimated)?'* Valor parcial ou estimado. ':''}Entrega: faturamento previsto. Carteira: ${esc(stamp(m.lastOrderImport))}.${orders.some(isLatest)?` <b class="priority-current-note">Último apontado: ${esc(stamp(latest.at))}.</b>`:''}</div>`;
 }
 
 function readableScreens(m){return SCREENS.flatMap(base=>{let pages=[];

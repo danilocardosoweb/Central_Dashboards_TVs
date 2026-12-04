@@ -218,6 +218,34 @@ function summarize(rows, stops, fromDay, toDay, now, quality, pallets) {
     missingUnits:selected.filter(r=>r.unit==='N/I').length,
     latestAt:selected.map(r=>r.inicio).sort().at(-1)||null };
 }
+const orderKey = order => clean(order.id) || `${clean(order.pedido_seq)}|${clean(order.produto)}`;
+
+function latestPriorityActivity(rows,orders){
+  let latest=null, ambiguous=false;
+  const seq=row=>clean(row.pedido_seq||row.ordem_trabalho);
+  const product=row=>clean(row.produto).toUpperCase();
+  for(const row of rows){
+    if(!(row.good>0))continue;
+    const start=Date.parse(row.inicio),end=Date.parse(row.fim);
+    const time=end>=start?end:start;
+    const recorded=Date.parse(row.created_at)||0;
+    if(!latest||time>latest.time||(time===latest.time&&recorded>latest.recorded)){
+      latest={row,time,recorded};
+      ambiguous=false;
+    }else if(time===latest.time&&recorded===latest.recorded&&
+      (seq(row)!==seq(latest.row)||product(row)!==product(latest.row)||clean(row.pedido_id)!==clean(latest.row.pedido_id))){
+      ambiguous=true;
+    }
+  }
+  if(!latest||ambiguous)return null;
+  const {row,time}=latest, orderNumber=seq(row), item=product(row), linkedId=clean(row.pedido_id);
+  const exact=linkedId&&orders.find(order=>clean(order.id)===linkedId&&
+    (!orderNumber||clean(order.pedido_seq)===orderNumber)&&(!item||product(order)===item));
+  const matches=orderNumber&&item?orders.filter(order=>clean(order.pedido_seq)===orderNumber&&product(order)===item):[];
+  const order=exact||(matches.length===1?matches[0]:null);
+  return order?{id:orderKey(order),at:new Date(time).toISOString()}:null;
+}
+
 export function buildDashboard(raw, {now=new Date(),quantityMeaning='good',dailyTargets={}}={}) {
   const dates=calendar(now), machines=raw.maquinas||[], orders=raw.pedidos||[];
   const names=new Map(machines.map(m=>[clean(m.id),clean(m.nome)]));
@@ -265,7 +293,7 @@ export function buildDashboard(raw, {now=new Date(),quantityMeaning='good',daily
     const selected=linked.filter(r=>!r.produto||clean(r.produto).toUpperCase()===clean(o.produto).toUpperCase());
     const u=unit(o.unidade)||'N/I', measures=physicalTotals(selected,now);
     const reported=u==='N/I'?null:measures[u].quantity;
-    return {id:clean(o.id)||`${clean(o.pedido_seq)}|${clean(o.produto)}`,order:clean(o.pedido_seq),customerOrder:clean(o.pedido_cliente),client:clean(o.cliente)||'Cliente não informado',
+    return {id:orderKey(o),order:clean(o.pedido_seq),customerOrder:clean(o.pedido_cliente),client:clean(o.cliente)||'Cliente não informado',
       product:clean(o.produto),tool:productDimensions({produto:o.produto}).tool?.replace(/^([A-Z]+)(\d+)$/,'$1-$2')||'Não informada',
       longLength:productDimensions({produto:o.item_perfil}).lengthMm,finishedLength:productDimensions({produto:o.produto}).lengthMm,
       ordered:numeric(o.qtd_pedido),reported:selected.length?reported:0,reportedPartial:selected.length>0&&(u==='N/I'||measures[u].partial),
@@ -282,6 +310,6 @@ export function buildDashboard(raw, {now=new Date(),quantityMeaning='good',daily
     lastProduction,lastOrderImport,sourceIssues,activeStops,dailyTargets,oee:oeePeriods(rows,stops,quality,raw,now),
     productionSource:'apontamentos · tipo usinagem · sem etapas de embalagem',
     backlog:{total:orders.length,toProduce:openOrders.length,overdue:dueOrders.filter(o=>o.dt_fatura<dates.today).length,units:backlogUnits,
-      next:priorities,candidates,priorityMode:'auto'},
+      next:priorities,candidates,priorityMode:'auto',latestActivity:latestPriorityActivity(rows,orders)},
     unavailable:['OEE: consulte cobertura dos padrões e consistência dos apontamentos antes de incluir na rotação.','Meta: informar metas diárias por unidade.','Situação da máquina em tempo real: a base contém apontamentos, não telemetria.']};
 }

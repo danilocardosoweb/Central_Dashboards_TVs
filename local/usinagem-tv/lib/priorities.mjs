@@ -7,5 +7,5 @@ export function applyPriorities(model,settings){
  const manual=settings.priorityMode==='manual';
  const selected=manual?(settings.priorityOrder||[]).map(id=>byId.get(id)).filter(Boolean):available.filter(o=>/^\d{4}-\d{2}-\d{2}$/.test(o.due||'')).toSorted(comparePriorityOrders).slice(0,6);
  const prioritySort=manual&&settings.prioritySort==='manual'?'manual':'due-order',next=prioritySort==='manual'?selected:selected.toSorted(comparePriorityOrders);
- return {...model,backlog:{...model.backlog,candidates,next,prioritySort,priorityMode:manual?'manual':'auto'}};
+ return {...model,backlog:{...model.backlog,candidates,next,prioritySort,priorityMode:manual?'manual':'auto',prioritySelectedCount:manual?(settings.priorityOrder||[]).length:0}};
 }
